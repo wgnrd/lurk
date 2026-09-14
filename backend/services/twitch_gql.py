@@ -14,6 +14,8 @@ query StreamMetadata($channelLogin: String!) {
             title
             viewersCount
             game { name }
+            previewImageURL(width: 440, height: 248)
+            createdAt
         }
         profileImageURL(width: 70)
     }
@@ -56,6 +58,7 @@ async def get_stream_metadata(channel: str) -> dict:
             "game": None,
             "viewers": None,
             "thumbnail_url": None,
+            "started_at": None,
             "channel_not_found": True,
         }
     else:
@@ -65,7 +68,8 @@ async def get_stream_metadata(channel: str) -> dict:
             "title": stream.get("title") if stream else None,
             "game": stream.get("game", {}).get("name") if stream and stream.get("game") else None,
             "viewers": stream.get("viewersCount") if stream else None,
-            "thumbnail_url": user.get("profileImageURL"),
+            "thumbnail_url": stream.get("previewImageURL") if stream else user.get("profileImageURL"),
+            "started_at": stream.get("createdAt") if stream else None,
             "channel_not_found": False,
         }
 
