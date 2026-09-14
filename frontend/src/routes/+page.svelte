@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { getWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
+	import Header from '$lib/Header.svelte';
+	import { formatViewers, formatUptime } from '$lib/format';
 
 	type ChannelStatus = {
 		channel: string;
@@ -44,18 +46,6 @@
 		if (trimmed) goto(`/${trimmed}`);
 	}
 
-	function formatViewers(count: number): string {
-		return new Intl.NumberFormat('en', { notation: 'compact' }).format(count);
-	}
-
-	function formatUptime(startedAt: string): string {
-		const seconds = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000));
-		const h = Math.floor(seconds / 3600);
-		const m = Math.floor((seconds % 3600) / 60);
-		const s = seconds % 60;
-		return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
-	}
-
 	async function withMeta(channels: string[]): Promise<ChannelStatus[]> {
 		const statuses = channels.map((channel) => ({ channel, ...EMPTY_STATUS }));
 		await Promise.all(
@@ -72,10 +62,6 @@
 		const follows = await pb.collection('follows').getFullList({ filter: `user="${auth.user.id}"` });
 		followed = await withMeta(follows.map((f) => f.channel));
 		lastRefreshedAt = Date.now();
-	}
-
-	function logout() {
-		pb.authStore.clear();
 	}
 
 	onMount(() => {
@@ -126,41 +112,7 @@
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-neutral-50 text-neutral-900">
-		<header class="flex items-center gap-8 border-b border-neutral-200 bg-white px-8 py-4">
-			<a href="/" class="text-xl font-black tracking-tight lowercase"
-				>streamwatch<span class="text-red-600">.</span></a
-			>
-			<nav class="flex items-center gap-6 text-sm font-medium">
-				<a href="/" class="border-b-2 border-red-600 pb-4 -mb-4 pt-1">Home</a>
-				<span class="cursor-default pt-1 text-neutral-900">Local library</span>
-				<span class="cursor-default pt-1 text-neutral-900">Node</span>
-			</nav>
-			<form
-				onsubmit={(e) => (e.preventDefault(), watch())}
-				class="ml-auto flex-1 max-w-sm"
-			>
-				<input
-					bind:value={inputValue}
-					placeholder="Search"
-					class="w-full rounded border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm outline-none focus:border-neutral-400"
-				/>
-			</form>
-			<details class="relative shrink-0">
-				<summary class="flex cursor-pointer list-none items-center gap-2">
-					<span
-						class="flex h-8 w-8 items-center justify-center rounded bg-neutral-900 text-xs font-bold text-white"
-						>{(auth.user?.email ?? '??').split('@')[0].slice(0, 2).toUpperCase()}</span
-					>
-					<span class="text-sm">{auth.user?.email?.split('@')[0]}</span>
-				</summary>
-				<div
-					class="absolute right-0 z-10 mt-2 flex w-40 flex-col whitespace-nowrap rounded border border-neutral-200 bg-white px-3 py-2 text-sm shadow-lg"
-				>
-					<a href="/settings" class="py-1 hover:text-red-600">Settings</a>
-					<button onclick={logout} class="py-1 text-left hover:text-red-600">Log out</button>
-				</div>
-			</details>
-		</header>
+		<Header />
 
 		<main class="px-8 py-8">
 			<div class="mb-6 flex items-center justify-between">
@@ -200,7 +152,7 @@
 								{#if started_at}
 									<span
 										class="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white"
-										>{formatUptime(started_at)}</span
+										>{formatUptime(started_at, now)}</span
 									>
 								{/if}
 							</div>

@@ -3,6 +3,7 @@ export interface ChatMessage {
 	displayName: string;
 	color: string;
 	text: string;
+	isMod: boolean;
 }
 
 const DEFAULT_COLOR = '#8a8a8a';
@@ -28,11 +29,14 @@ export function parseIrcLine(line: string): ChatMessage | null {
 	if (textIndex === -1) return null;
 	const text = rest.slice(textIndex + 2);
 
+	const badges = tags['badges'] || '';
+
 	return {
 		id: tags['id'] ?? `${Date.now()}-${Math.random()}`,
 		displayName: tags['display-name'] || 'anonymous',
 		color: tags['color'] || DEFAULT_COLOR,
-		text
+		text,
+		isMod: badges.includes('moderator') || badges.includes('broadcaster')
 	};
 }
 
