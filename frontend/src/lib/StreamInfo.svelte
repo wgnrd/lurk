@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { addWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
+	import AccountMenu from '$lib/AccountMenu.svelte';
 
 	interface Meta {
 		is_live: boolean;
@@ -112,4 +113,5 @@
 			Watch
 		</button>
 	</form>
+	<AccountMenu />
 </div>
