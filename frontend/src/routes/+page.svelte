@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { getWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
+	import AccountMenu from '$lib/AccountMenu.svelte';
 
 	type ChannelStatus = { channel: string; is_live: boolean };
 
@@ -64,6 +65,9 @@
 {/snippet}
 
 <div class="flex min-h-screen flex-col items-center gap-6 px-4 py-16">
+	<div class="fixed right-4 top-4">
+		<AccountMenu />
+	</div>
 	<h1 class="text-4xl font-bold text-twitch">streamwatch</h1>
 	<p class="text-neutral-400">Watch any Twitch stream. No account, no tracking, no ads.</p>
 	<form onsubmit={(e) => (e.preventDefault(), watch())} class="flex w-full max-w-sm gap-2">
