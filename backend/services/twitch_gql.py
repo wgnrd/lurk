@@ -58,6 +58,7 @@ async def get_stream_metadata(channel: str) -> dict:
             "game": None,
             "viewers": None,
             "thumbnail_url": None,
+            "avatar_url": None,
             "started_at": None,
             "channel_not_found": True,
         }
@@ -69,6 +70,7 @@ async def get_stream_metadata(channel: str) -> dict:
             "game": stream.get("game", {}).get("name") if stream and stream.get("game") else None,
             "viewers": stream.get("viewersCount") if stream else None,
             "thumbnail_url": stream.get("previewImageURL") if stream else user.get("profileImageURL"),
+            "avatar_url": user.get("profileImageURL"),
             "started_at": stream.get("createdAt") if stream else None,
             "channel_not_found": False,
         }

@@ -10,7 +10,7 @@
 		title: string | null;
 		game: string | null;
 		viewers: number | null;
-		thumbnail_url: string | null;
+		avatar_url: string | null;
 		channel_not_found: boolean;
 	}
 
@@ -70,8 +70,8 @@
 
 <div class="flex items-center gap-3 border-b border-neutral-800 bg-neutral-900 px-4 py-3">
 	<a href="/" class="text-lg font-bold text-twitch hover:opacity-90">streamwatch</a>
-	{#if meta?.thumbnail_url}
-		<img src={meta.thumbnail_url} alt={channel} class="h-10 w-10 rounded-full" />
+	{#if meta?.avatar_url}
+		<img src={meta.avatar_url} alt={channel} class="h-10 w-10 rounded-full" />
 	{/if}
 	<div class="min-w-0 flex-1">
 		<div class="flex items-center gap-2">
