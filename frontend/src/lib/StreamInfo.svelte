@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 
 	interface Meta {
 		is_live: boolean;
@@ -14,10 +15,17 @@
 
 	let meta = $state<Meta | null>(null);
 	let interval: ReturnType<typeof setInterval>;
+	let searchValue = $state('');
 
 	async function refresh() {
 		const res = await fetch(`/meta/${channel}`);
 		if (res.ok) meta = await res.json();
+	}
+
+	function search() {
+		const trimmed = searchValue.trim().toLowerCase();
+		if (trimmed && trimmed !== channel) goto(`/${trimmed}`);
+		searchValue = '';
 	}
 
 	onMount(() => {
@@ -50,4 +58,17 @@
 			<div class="text-sm text-neutral-500">Offline</div>
 		{/if}
 	</div>
+	<form onsubmit={(e) => (e.preventDefault(), search())} class="flex shrink-0 gap-2">
+		<input
+			bind:value={searchValue}
+			placeholder="Search channel…"
+			class="w-32 rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-sm outline-none focus:border-twitch sm:w-48"
+		/>
+		<button
+			type="submit"
+			class="rounded bg-twitch px-3 py-1 text-sm font-semibold text-white hover:opacity-90"
+		>
+			Watch
+		</button>
+	</form>
 </div>
