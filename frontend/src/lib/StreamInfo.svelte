@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { addWatched } from '$lib/watched';
 
 	interface Meta {
 		is_live: boolean;
@@ -29,6 +30,7 @@
 	}
 
 	onMount(() => {
+		addWatched(channel);
 		refresh();
 		interval = setInterval(refresh, 60_000);
 	});
