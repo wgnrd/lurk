@@ -123,12 +123,12 @@
 						ago
 					</span>
 				</h1>
-				<div class="flex overflow-hidden rounded border border-neutral-300 text-sm font-medium">
+				<div class="flex overflow-hidden rounded border-2 border-neutral-900 text-sm font-medium">
 					<span class="bg-neutral-900 px-3 py-1.5 text-white">Followed</span>
-					<span class="cursor-default border-l border-neutral-300 px-3 py-1.5 text-neutral-400"
+					<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-400"
 						>Categories</span
 					>
-					<span class="cursor-default border-l border-neutral-300 px-3 py-1.5 text-neutral-400"
+					<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-400"
 						>Local DVR</span
 					>
 				</div>
@@ -139,7 +139,7 @@
 					{#each liveFollowed as { channel, thumbnail_url, title, game, viewers, started_at }}
 						<a
 							href="/{channel}"
-							class="group flex flex-col overflow-hidden rounded border border-neutral-200 bg-white hover:border-neutral-400"
+							class="group flex flex-col overflow-hidden rounded border-2 border-neutral-900 bg-white"
 						>
 							<div class="relative aspect-video w-full bg-neutral-200">
 								{#if thumbnail_url}
@@ -176,7 +176,7 @@
 			{/if}
 
 			{#if offlineFollowed.length}
-				<div class="mt-10 border-t border-neutral-200 pt-6">
+				<div class="mt-10 border-t-2 border-neutral-900 pt-6">
 					<div class="mb-4 flex items-center justify-between">
 						<h2 class="flex items-baseline gap-3 text-2xl font-black">
 							Offline
@@ -185,7 +185,7 @@
 								&middot; last seen from local cache
 							</span>
 						</h2>
-						<div class="flex overflow-hidden rounded border border-neutral-300 text-sm font-medium">
+						<div class="flex overflow-hidden rounded border-2 border-neutral-900 text-sm font-medium">
 							<button
 								onclick={() => (offlineSort = 'recent')}
 								class="px-3 py-1.5 {offlineSort === 'recent'
@@ -194,11 +194,11 @@
 							>
 							<button
 								onclick={() => (offlineSort = 'az')}
-								class="border-l border-neutral-300 px-3 py-1.5 {offlineSort === 'az'
+								class="border-l-2 border-neutral-900 px-3 py-1.5 {offlineSort === 'az'
 									? 'bg-neutral-900 text-white'
 									: 'text-neutral-400 hover:text-neutral-600'}">A&ndash;Z</button
 							>
-							<span class="cursor-default border-l border-neutral-300 px-3 py-1.5 text-neutral-300"
+							<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-300"
 								>Has VODs</span
 							>
 						</div>

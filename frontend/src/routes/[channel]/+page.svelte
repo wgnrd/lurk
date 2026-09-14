@@ -74,7 +74,7 @@
 		<Header />
 		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<div class="relative min-h-[40vh] flex-1 bg-black md:min-h-0">
+				<div class="relative min-h-[40vh] flex-1 border-2 border-neutral-900 bg-black md:min-h-0">
 					<Player {channel} bind:quality />
 					{#if meta?.is_live}
 						<div class="pointer-events-none absolute left-3 top-3 flex gap-2">
@@ -91,7 +91,7 @@
 					{/if}
 				</div>
 				<div
-					class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3"
+					class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-neutral-900 bg-white px-4 py-3"
 				>
 					<div class="flex min-w-0 items-center gap-3">
 						{#if meta?.avatar_url}
@@ -113,18 +113,18 @@
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
 						<span
-							class="cursor-default rounded border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-400"
+							class="cursor-default rounded border-2 border-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-400"
 							>Multi-view</span
 						>
 						<span
-							class="cursor-default rounded border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-400"
+							class="cursor-default rounded border-2 border-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-400"
 							>Record</span
 						>
 						{#if auth.isValid}
 							<button
 								onclick={toggleFollow}
 								class="rounded px-3 py-1.5 text-sm font-bold {followId
-									? 'border border-neutral-300 text-neutral-600 hover:bg-neutral-100'
+									? 'border-2 border-neutral-900 text-neutral-600 hover:bg-neutral-100'
 									: 'bg-red-600 text-white hover:opacity-90'}"
 							>
 								{followId ? 'Following' : 'Follow'}
@@ -133,7 +133,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="h-[40vh] w-full md:h-auto md:w-96">
+			<div class="h-[40vh] w-full border-t-2 border-neutral-900 md:h-auto md:w-96 md:border-l-2 md:border-t-0">
 				<Chat {channel} />
 			</div>
 		</div>

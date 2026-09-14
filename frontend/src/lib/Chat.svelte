@@ -59,8 +59,8 @@
 	>
 {/snippet}
 
-<div class="flex h-full flex-col border-l border-neutral-200 bg-white">
-	<div class="flex items-center justify-between border-b border-neutral-200 px-3 py-2">
+<div class="flex h-full flex-col bg-white">
+	<div class="flex items-center justify-between border-b-2 border-neutral-900 px-3 py-2">
 		<span class="font-bold">Chat</span>
 		<span class="text-xs text-neutral-500">
 			{#if status !== 'connected'}
@@ -76,7 +76,7 @@
 			{/if}
 		</span>
 	</div>
-	<div class="flex border-b border-neutral-200 text-sm">
+	<div class="flex border-b-2 border-neutral-900 text-sm">
 		{@render tabButton('all', 'All')}
 		{@render tabButton('mentions', 'Mentions')}
 		{@render tabButton('mods', 'Mods')}
@@ -95,7 +95,7 @@
 			</div>
 		{/each}
 	</div>
-	<div class="flex items-center justify-between border-t border-neutral-200 px-3 py-1.5 text-xs text-neutral-500">
+	<div class="flex items-center justify-between border-t-2 border-neutral-900 px-3 py-1.5 text-xs text-neutral-500">
 		<span class="flex items-center gap-1.5">
 			<span class="h-1.5 w-1.5 rounded-full bg-neutral-400"></span>
 			Read-only relay

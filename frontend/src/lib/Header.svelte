@@ -15,7 +15,7 @@
 	}
 </script>
 
-<header class="flex items-center gap-8 border-b border-neutral-200 bg-white px-8 py-4">
+<header class="flex items-center gap-8 border-b-2 border-neutral-900 bg-white px-8 py-4">
 	<a href="/" class="text-xl font-black tracking-tight lowercase"
 		>streamwatch<span class="text-red-600">.</span></a
 	>
