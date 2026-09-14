@@ -168,7 +168,29 @@
 				{/if}
 			</div>
 			{#if offlineFollowed.length}
-				{@render channelList('Offline', offlineFollowed)}
+				<div class="mt-8 w-full max-w-6xl border-t border-neutral-800 pt-6">
+					<h2 class="mb-4 text-2xl font-bold">
+						Offline
+						<span class="text-base font-normal text-neutral-400">
+							{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
+						</span>
+					</h2>
+					<div class="grid grid-cols-2 sm:grid-cols-4">
+						{#each offlineFollowed as { channel, thumbnail_url }}
+							<a
+								href="/{channel}"
+								class="flex items-center gap-3 border-b border-neutral-800 py-3 pr-4 hover:text-twitch"
+							>
+								{#if thumbnail_url}
+									<img src={thumbnail_url} alt="" class="h-8 w-8 rounded object-cover" />
+								{:else}
+									<div class="h-8 w-8 rounded bg-neutral-800"></div>
+								{/if}
+								<span class="font-semibold">{channel}</span>
+							</a>
+						{/each}
+					</div>
+				</div>
 			{/if}
 		{/if}
 	{:else if watched.length}
