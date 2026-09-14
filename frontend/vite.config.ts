@@ -6,7 +6,8 @@ export default defineConfig({
 	server: {
 		proxy: {
 			'/stream': 'http://localhost:8080',
-			'/meta': 'http://localhost:8080'
+			'/meta': 'http://localhost:8080',
+			'/qualities': 'http://localhost:8080'
 		}
 	}
 });
