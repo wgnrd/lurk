@@ -131,8 +131,8 @@
 {#if auth.isValid}
 	<div class="min-h-screen bg-neutral-50 text-neutral-900">
 		<header class="flex items-center gap-8 border-b border-neutral-200 bg-white px-8 py-4">
-			<a href="/" class="text-xl font-black tracking-tight"
-				>RELAY<span class="text-red-600">.</span></a
+			<a href="/" class="text-xl font-black tracking-tight lowercase"
+				>streamwatch<span class="text-red-600">.</span></a
 			>
 			<nav class="flex items-center gap-6 text-sm font-medium">
 				<a href="/" class="border-b-2 border-red-600 pb-4 -mb-4 pt-1">Home</a>
