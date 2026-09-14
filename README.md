@@ -1,0 +1,77 @@
+# streamwatch
+
+A self-hosted, privacy-focused Twitch frontend. Watch any live stream with chat
+and stream info — no Twitch account, no API keys, no tracking, no ads.
+
+## Self-hosting
+
+Requires Docker.
+
+```bash
+docker compose up -d
+# → open http://localhost:8080
+```
+
+(`docker-compose.yml` maps host port 8080 by default — change the left side
+of the `ports:` mapping if that port is already taken on your machine.)
+
+That's it — zero configuration. There is nothing to sign up for or set up:
+streamwatch talks to Twitch's public, unauthenticated web APIs directly.
+
+To stop:
+
+```bash
+docker compose down
+```
+
+## How it works
+
+- **Video**: the backend runs [streamlink](https://streamlink.github.io/) piped
+  through `ffmpeg` (stream copy, no re-encode) at `/stream/{channel}`.
+  streamlink alone outputs raw concatenated TS segments, which have small
+  timestamp discontinuities at segment boundaries that browsers reject as
+  decode errors; the ffmpeg remux to fragmented MP4 normalizes those into a
+  clean stream the `<video>` element can play directly — no client-side
+  player library needed.
+- **Chat**: the browser connects directly to Twitch IRC over WebSocket
+  (`wss://irc-ws.chat.twitch.tv:443`) using an anonymous read-only login
+  (`justinfan<random>`). The backend is never involved in chat.
+- **Stream info** (title, game, viewer count, avatar): the backend queries
+  Twitch's internal GQL endpoint (the same one twitch.tv itself uses) and
+  caches the result for 30 seconds, exposed at `/meta/{channel}`.
+
+## Local development
+
+Requires Python 3.12+, Node 20+, and `streamlink`/`ffmpeg` installed locally.
+
+Backend (run from the project root — `backend/main.py` uses absolute
+`backend.*` imports, so it won't resolve if you `cd backend` first):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8080
+```
+
+Frontend (proxies `/stream` and `/meta` to `localhost:8080`, see
+`frontend/vite.config.ts`):
+
+```bash
+cd frontend
+npm install
+npm run dev
+# → open http://localhost:5173
+```
+
+The frontend dev server hot-reloads UI changes; the backend's `--reload`
+flag does the same for Python changes. You don't need Docker for this loop —
+only `streamlink` and `ffmpeg` on your `PATH`.
+
+## Known limitations (v1)
+
+- Read-only chat — no sending messages, no login.
+- Live only — no VOD playback.
+- One backend subprocess per stream viewer (no multiplexing) — fine for
+  personal/small-scale self-hosting, not for serving many concurrent viewers
+  of the same channel.
+- No clip browsing, following, or multi-stream layouts.
