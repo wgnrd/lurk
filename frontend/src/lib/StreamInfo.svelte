@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { addWatched } from '$lib/watched';
+	import { pb, auth } from '$lib/pocketbase.svelte';
 
 	interface Meta {
 		is_live: boolean;
@@ -17,10 +18,37 @@
 	let meta = $state<Meta | null>(null);
 	let interval: ReturnType<typeof setInterval>;
 	let searchValue = $state('');
+	let followId = $state<string | null>(null);
 
 	async function refresh() {
 		const res = await fetch(`/meta/${channel}`);
 		if (res.ok) meta = await res.json();
+	}
+
+	async function loadFollowState() {
+		if (!auth.isValid || !auth.user) {
+			followId = null;
+			return;
+		}
+		try {
+			const record = await pb
+				.collection('follows')
+				.getFirstListItem(`user="${auth.user.id}" && channel="${channel}"`);
+			followId = record.id;
+		} catch {
+			followId = null;
+		}
+	}
+
+	async function toggleFollow() {
+		if (!auth.isValid || !auth.user) return;
+		if (followId) {
+			await pb.collection('follows').delete(followId);
+			followId = null;
+		} else {
+			const record = await pb.collection('follows').create({ user: auth.user.id, channel });
+			followId = record.id;
+		}
 	}
 
 	function search() {
@@ -32,6 +60,7 @@
 	onMount(() => {
 		addWatched(channel);
 		refresh();
+		loadFollowState();
 		interval = setInterval(refresh, 60_000);
 	});
 
@@ -48,6 +77,16 @@
 			<span class="font-semibold">{channel}</span>
 			{#if meta?.is_live}
 				<span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase">Live</span>
+			{/if}
+			{#if auth.isValid}
+				<button
+					onclick={toggleFollow}
+					class="rounded px-1.5 py-0.5 text-xs font-bold uppercase {followId
+						? 'bg-neutral-700 hover:bg-neutral-600'
+						: 'bg-twitch hover:opacity-90'}"
+				>
+					{followId ? 'Following' : 'Follow'}
+				</button>
 			{/if}
 		</div>
 		{#if meta?.is_live}

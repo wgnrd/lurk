@@ -1,6 +1,23 @@
 services:
   streamwatch:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_PB_URL: ${VITE_PB_URL:-http://localhost:8090}
     ports:
       - "8081:8080"
     restart: unless-stopped
+    depends_on:
+      - pocketbase
+
+  pocketbase:
+    build: ./pocketbase
+    ports:
+      - "8090:8090"
+    volumes:
+      - pb_data:/pb/pb_data
+      - ./pocketbase/pb_migrations:/pb/pb_migrations
+    restart: unless-stopped
+
+volumes:
+  pb_data:

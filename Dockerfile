@@ -1,6 +1,8 @@
 # Stage 1: Build SvelteKit frontend
 FROM node:20-alpine AS frontend-build
 WORKDIR /app/frontend
+ARG VITE_PB_URL=http://localhost:8090
+ENV VITE_PB_URL=$VITE_PB_URL
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
