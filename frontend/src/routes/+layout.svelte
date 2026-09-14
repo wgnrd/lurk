@@ -9,7 +9,7 @@
 	}
 </script>
 
-<div class="fixed right-3 top-3 z-10 text-sm">
+<div class="flex justify-end px-3 py-2 text-sm">
 	{#if auth.isValid}
 		<div class="flex items-center gap-2 text-neutral-400">
 			<span>{auth.user?.email}</span>
