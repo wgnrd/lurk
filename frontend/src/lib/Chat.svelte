@@ -1,34 +1,50 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
-	import { connectChat, MAX_MESSAGES, type ChatMessage } from './chat';
+	import { connectChat, MAX_MESSAGES, type ChatMessage, type ChatConnection, type ChatStatus } from './chat';
 
 	let { channel }: { channel: string } = $props();
 
 	let messages = $state<ChatMessage[]>([]);
 	let scrollEl: HTMLDivElement;
 	let paused = $state(false);
-	let disconnect: (() => void) | null = null;
+	let status = $state<ChatStatus>('connecting');
+	let connection: ChatConnection | null = null;
 
 	onMount(() => {
-		disconnect = connectChat(channel, async (message) => {
-			messages.push(message);
-			if (messages.length > MAX_MESSAGES) {
-				messages = messages.slice(messages.length - MAX_MESSAGES);
-			}
-			if (!paused) {
-				await tick();
-				scrollEl?.scrollTo({ top: scrollEl.scrollHeight });
-			}
-		});
+		connection = connectChat(
+			channel,
+			async (message) => {
+				messages.push(message);
+				if (messages.length > MAX_MESSAGES) {
+					messages = messages.slice(messages.length - MAX_MESSAGES);
+				}
+				if (!paused) {
+					await tick();
+					scrollEl?.scrollTo({ top: scrollEl.scrollHeight });
+				}
+			},
+			(newStatus) => (status = newStatus)
+		);
 	});
 
 	onDestroy(() => {
-		disconnect?.();
+		connection?.disconnect();
 	});
 </script>
 
 <div class="flex h-full flex-col border-l border-neutral-800 bg-neutral-900">
-	<div class="border-b border-neutral-800 px-3 py-2 text-sm font-semibold text-neutral-300">Chat</div>
+	<div class="flex items-center justify-between border-b border-neutral-800 px-3 py-2 text-sm font-semibold text-neutral-300">
+		<span>Chat</span>
+		{#if status !== 'connected'}
+			<button
+				onclick={() => connection?.reconnect()}
+				class="flex items-center gap-1.5 rounded bg-neutral-800 px-2 py-0.5 text-xs font-normal text-neutral-300 hover:bg-neutral-700"
+			>
+				<span class="h-1.5 w-1.5 rounded-full {status === 'connecting' ? 'bg-yellow-500' : 'bg-red-500'}"></span>
+				{status === 'connecting' ? 'Connecting…' : 'Disconnected — reconnect'}
+			</button>
+		{/if}
+	</div>
 	<div
 		bind:this={scrollEl}
 		onmouseenter={() => (paused = true)}

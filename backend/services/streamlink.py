@@ -9,14 +9,35 @@ fragmented MP4 that plays natively in <video>.
 """
 
 import asyncio
+import json
 import os
 from typing import AsyncIterator
 
 _READ_CHUNK_SIZE = 64 * 1024
 
 
-async def stream_channel(channel: str) -> AsyncIterator[bytes]:
-    """Yield fragmented MP4 bytes for `channel`.
+async def list_qualities(channel: str) -> list[str]:
+    """Return the quality names streamlink reports as available for `channel`,
+    in the order streamlink lists them (worst to best, per its own convention).
+    """
+    proc = await asyncio.create_subprocess_exec(
+        "streamlink",
+        "--json",
+        f"https://twitch.tv/{channel}",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    stdout, _ = await proc.communicate()
+    try:
+        data = json.loads(stdout)
+    except json.JSONDecodeError:
+        return []
+
+    return list(data.get("streams", {}))
+
+
+async def stream_channel(channel: str, quality: str = "best") -> AsyncIterator[bytes]:
+    """Yield fragmented MP4 bytes for `channel` at `quality`.
 
     Kills both subprocesses when the consumer stops iterating (client
     disconnect) or when either process exits on its own.
@@ -27,7 +48,7 @@ async def stream_channel(channel: str) -> AsyncIterator[bytes]:
             "streamlink",
             "--stdout",
             f"https://twitch.tv/{channel}",
-            "best",
+            quality,
             stdout=write_fd,
             stderr=asyncio.subprocess.DEVNULL,
         )

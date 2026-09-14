@@ -51,35 +51,78 @@ export function randomAnonNick(): string {
 	return 'justinfan' + Math.floor(Math.random() * 99999);
 }
 
+export type ChatStatus = 'connecting' | 'connected' | 'disconnected';
+
+export interface ChatConnection {
+	/** Closes the connection and stops any pending auto-reconnect. */
+	disconnect: () => void;
+	/** Reconnects immediately, resetting the auto-reconnect backoff. */
+	reconnect: () => void;
+}
+
+const _RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000];
+
 export function connectChat(
 	channel: string,
-	onMessage: (message: ChatMessage) => void
-): () => void {
-	const nick = randomAnonNick();
-	const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+	onMessage: (message: ChatMessage) => void,
+	onStatusChange: (status: ChatStatus) => void
+): ChatConnection {
+	let ws: WebSocket | null = null;
+	let reconnectTimeout: ReturnType<typeof setTimeout>;
+	let attempt = 0;
+	let stopped = false;
 
-	ws.onopen = () => {
-		ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
-		ws.send(`NICK ${nick}`);
-		ws.send(`JOIN #${channel.toLowerCase()}`);
-	};
+	function connect() {
+		onStatusChange('connecting');
+		const nick = randomAnonNick();
+		ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
 
-	ws.onmessage = (event: MessageEvent<string>) => {
-		for (const line of event.data.split('\r\n')) {
-			if (!line) continue;
-			if (line.startsWith('PING')) {
-				ws.send('PONG :tmi.twitch.tv');
-				continue;
+		ws.onopen = () => {
+			attempt = 0;
+			onStatusChange('connected');
+			ws?.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+			ws?.send(`NICK ${nick}`);
+			ws?.send(`JOIN #${channel.toLowerCase()}`);
+		};
+
+		ws.onmessage = (event: MessageEvent<string>) => {
+			for (const line of event.data.split('\r\n')) {
+				if (!line) continue;
+				if (line.startsWith('PING')) {
+					ws?.send('PONG :tmi.twitch.tv');
+					continue;
+				}
+				const message = parseIrcLine(line);
+				if (message) {
+					onMessage(message);
+				}
 			}
-			const message = parseIrcLine(line);
-			if (message) {
-				onMessage(message);
-			}
+		};
+
+		ws.onclose = () => {
+			if (stopped) return;
+			onStatusChange('disconnected');
+			const delay = _RECONNECT_DELAYS_MS[Math.min(attempt, _RECONNECT_DELAYS_MS.length - 1)];
+			attempt += 1;
+			reconnectTimeout = setTimeout(connect, delay);
+		};
+	}
+
+	connect();
+
+	return {
+		disconnect: () => {
+			stopped = true;
+			clearTimeout(reconnectTimeout);
+			ws?.close();
+		},
+		reconnect: () => {
+			clearTimeout(reconnectTimeout);
+			attempt = 0;
+			if (ws) ws.onclose = null;
+			ws?.close();
+			connect();
 		}
-	};
-
-	return () => {
-		ws.close();
 	};
 }
 
