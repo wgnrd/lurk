@@ -56,10 +56,6 @@
 		return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
 	}
 
-	function initials(email: string): string {
-		return email.split('@')[0].slice(0, 2).toUpperCase();
-	}
-
 	async function withMeta(channels: string[]): Promise<ChannelStatus[]> {
 		const statuses = channels.map((channel) => ({ channel, ...EMPTY_STATUS }));
 		await Promise.all(
@@ -136,8 +132,6 @@
 			>
 			<nav class="flex items-center gap-6 text-sm font-medium">
 				<a href="/" class="border-b-2 border-red-600 pb-4 -mb-4 pt-1">Home</a>
-				<span class="cursor-default pt-1 text-neutral-900">Following</span>
-				<span class="cursor-default pt-1 text-neutral-900">Browse</span>
 				<span class="cursor-default pt-1 text-neutral-900">Local library</span>
 				<span class="cursor-default pt-1 text-neutral-900">Node</span>
 			</nav>
@@ -155,7 +149,7 @@
 				<summary class="flex cursor-pointer list-none items-center gap-2">
 					<span
 						class="flex h-8 w-8 items-center justify-center rounded bg-neutral-900 text-xs font-bold text-white"
-						>{initials(auth.user?.email ?? '??')}</span
+						>{(auth.user?.email ?? '??').split('@')[0].slice(0, 2).toUpperCase()}</span
 					>
 					<span class="text-sm">{auth.user?.email?.split('@')[0]}</span>
 				</summary>
