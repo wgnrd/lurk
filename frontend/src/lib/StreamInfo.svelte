@@ -37,7 +37,7 @@
 </script>
 
 <div class="flex items-center gap-3 border-b border-neutral-800 bg-neutral-900 px-4 py-3">
-	<span class="text-lg font-bold text-twitch">streamwatch</span>
+	<a href="/" class="text-lg font-bold text-twitch hover:opacity-90">streamwatch</a>
 	{#if meta?.thumbnail_url}
 		<img src={meta.thumbnail_url} alt={channel} class="h-10 w-10 rounded-full" />
 	{/if}
