@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { auth } from '$lib/pocketbase.svelte';
 
 	let { channel }: { channel: string } = $props();
 
@@ -7,7 +8,7 @@
 	let error = $state<string | null>(null);
 	let retryTimeout: ReturnType<typeof setTimeout>;
 	let qualities = $state<string[]>([]);
-	let quality = $state('best');
+	let quality = $state(auth.user?.default_quality || 'best');
 
 	function play() {
 		error = null;
