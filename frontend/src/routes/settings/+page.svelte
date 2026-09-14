@@ -1,7 +1,19 @@
 <script lang="ts">
 	import { pb, auth } from '$lib/pocketbase.svelte';
 
-	const qualities = ['best', '1080p60', '1080p', '720p60', '720p', '480p', '360p', 'worst'];
+	// Actual per-channel quality names vary (e.g. "480p30" vs "480p60"); if a
+	// channel doesn't have the picked one, the player falls back to "best".
+	const qualities = [
+		'best',
+		'1080p60',
+		'1080p30',
+		'720p60',
+		'720p30',
+		'480p30',
+		'360p30',
+		'audio_only',
+		'worst'
+	];
 
 	let defaultQuality = $state(auth.user?.default_quality || 'best');
 	let saved = $state(false);

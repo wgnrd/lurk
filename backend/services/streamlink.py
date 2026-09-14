@@ -11,9 +11,15 @@ fragmented MP4 that plays natively in <video>.
 import asyncio
 import json
 import os
+import sys
 from typing import AsyncIterator
 
 _READ_CHUNK_SIZE = 64 * 1024
+
+# Resolve streamlink from the same environment this interpreter runs in,
+# rather than a bare "streamlink" that PATH could resolve to an unrelated,
+# possibly much older, system install.
+_STREAMLINK_BIN = os.path.join(os.path.dirname(sys.executable), "streamlink")
 
 
 async def list_qualities(channel: str) -> list[str]:
@@ -21,7 +27,7 @@ async def list_qualities(channel: str) -> list[str]:
     in the order streamlink lists them (worst to best, per its own convention).
     """
     proc = await asyncio.create_subprocess_exec(
-        "streamlink",
+        _STREAMLINK_BIN,
         "--json",
         f"https://twitch.tv/{channel}",
         stdout=asyncio.subprocess.PIPE,
@@ -45,7 +51,7 @@ async def stream_channel(channel: str, quality: str = "best") -> AsyncIterator[b
     read_fd, write_fd = os.pipe()
     try:
         streamlink_proc = await asyncio.create_subprocess_exec(
-            "streamlink",
+            _STREAMLINK_BIN,
             "--stdout",
             f"https://twitch.tv/{channel}",
             quality,

@@ -40,8 +40,11 @@
 
 	onMount(() => {
 		video.addEventListener('error', onVideoError);
-		play();
-		loadQualities();
+		loadQualities().then(() => {
+			const preferred = auth.user?.default_quality;
+			if (preferred && qualities.includes(preferred)) quality = preferred;
+			play();
+		});
 	});
 
 	onDestroy(() => {

@@ -8,7 +8,17 @@ migrate((app) => {
 			name: 'default_quality',
 			required: false,
 			maxSelect: 1,
-			values: ['best', '1080p60', '1080p', '720p60', '720p', '480p', '360p', 'worst']
+			values: [
+				'best',
+				'1080p60',
+				'1080p30',
+				'720p60',
+				'720p30',
+				'480p30',
+				'360p30',
+				'audio_only',
+				'worst'
+			]
 		})
 	);
 
