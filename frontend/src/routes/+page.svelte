@@ -25,6 +25,12 @@
 		started_at: null
 	};
 
+	const landingPoints = [
+		{ stat: '0', title: 'Ads', body: "Twitch's ads never reach your browser — the node fetches streams directly." },
+		{ stat: '1', title: 'Hop', body: 'Video comes straight from Twitch through your box, nothing else in between.' },
+		{ stat: 'Off', title: 'Tracking', body: 'No analytics, no cookies for viewers. Sign in only if you want to follow channels.' }
+	];
+
 	let inputValue = $state('');
 	let watched = $state<ChannelStatus[]>([]);
 	let followed = $state<ChannelStatus[]>([]);
@@ -82,13 +88,13 @@
 
 {#snippet channelList(title: string, items: ChannelStatus[])}
 	<div class="w-full max-w-sm">
-		<h2 class="mb-2 text-sm font-semibold text-neutral-400">{title}</h2>
+		<h2 class="mb-2 text-sm font-bold text-neutral-500">{title}</h2>
 		<ul class="flex flex-col gap-1">
 			{#each items as { channel, is_live, thumbnail_url }}
 				<li>
 					<a
 						href="/{channel}"
-						class="flex items-center justify-between rounded border border-neutral-800 bg-neutral-900 px-3 py-2 hover:border-twitch"
+						class="flex items-center justify-between border border-neutral-300 bg-white px-3 py-2 hover:border-neutral-900"
 					>
 						<span class="flex items-center gap-2">
 							{#if thumbnail_url}
@@ -97,9 +103,9 @@
 							{channel}
 						</span>
 						{#if is_live}
-							<span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase">Live</span>
+							<span class="bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase text-white">Live</span>
 						{:else}
-							<span class="rounded bg-neutral-700 px-1.5 py-0.5 text-xs font-bold uppercase"
+							<span class="bg-neutral-200 px-1.5 py-0.5 text-xs font-bold uppercase text-neutral-500"
 								>Offline</span
 							>
 						{/if}
@@ -223,25 +229,70 @@
 		</main>
 	</div>
 {:else}
-	<div class="flex min-h-screen flex-col items-center gap-6 px-4 py-16">
-		<h1 class="text-4xl font-bold text-twitch">streamwatch</h1>
-		<p class="text-neutral-400">Watch any Twitch stream. No account, no tracking, no ads.</p>
-		<form onsubmit={(e) => (e.preventDefault(), watch())} class="flex w-full max-w-sm gap-2">
-			<input
-				bind:value={inputValue}
-				placeholder="channel name"
-				class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 outline-none focus:border-twitch"
-			/>
-			<button
-				type="submit"
-				class="rounded bg-twitch px-4 py-2 font-semibold text-white hover:opacity-90"
+	<div class="min-h-screen bg-neutral-50 text-neutral-900">
+		<header class="flex items-center gap-4 border-b-2 border-neutral-900 bg-white px-8 py-4">
+			<a href="/" class="text-xl font-black tracking-tight lowercase"
+				>streamwatch<span class="text-red-600">.</span></a
 			>
-				Watch
-			</button>
-		</form>
+			<div class="ml-auto flex items-center gap-4">
+				<a href="/login" class="text-sm font-bold hover:text-red-600">Log in</a>
+				<a href="/register" class="bg-red-600 px-4 py-2 text-sm font-bold text-white hover:opacity-90"
+					>Sign up</a
+				>
+			</div>
+		</header>
+
+		<section class="border-b-2 border-neutral-900 bg-white px-8 py-20">
+			<div class="mx-auto max-w-3xl">
+				<p class="text-xs font-bold uppercase tracking-widest text-neutral-500">
+					Self-hosted Twitch client &middot; your hardware, your rules
+				</p>
+				<h1 class="mt-4 text-6xl font-black leading-none tracking-tight">
+					Watch Twitch<br />through your own box.
+				</h1>
+				<p class="mt-5 max-w-xl text-lg leading-relaxed text-neutral-600">
+					No ads, no tracking, no account required to watch. Search any channel and streamwatch
+					pulls it straight through your node.
+				</p>
+
+				<form
+					onsubmit={(e) => (e.preventDefault(), watch())}
+					class="mt-10 flex max-w-2xl border-2 border-neutral-900 bg-white shadow-md"
+				>
+					<input
+						bind:value={inputValue}
+						placeholder="Channel name or twitch.tv URL"
+						class="min-w-0 flex-1 px-6 py-5 text-xl text-neutral-900 outline-none placeholder:text-neutral-400"
+					/>
+					<button type="submit" class="bg-red-600 px-8 font-black text-white hover:opacity-90">
+						Watch
+					</button>
+				</form>
+				<p class="mt-3 text-sm text-neutral-500">
+					Paste a link like <span class="font-semibold text-neutral-900">twitch.tv/hexline</span> or
+					just type the channel name.
+				</p>
+			</div>
+		</section>
+
+		<section class="grid grid-cols-1 border-b-2 border-neutral-900 sm:grid-cols-3">
+			{#each landingPoints as p}
+				<div class="border-neutral-300 px-8 py-8 sm:border-r sm:last:border-r-0">
+					<div class="text-3xl font-black tracking-tight">{p.stat}</div>
+					<div class="mt-1 font-black">{p.title}</div>
+					<div class="mt-1 max-w-xs text-sm text-neutral-500">{p.body}</div>
+				</div>
+			{/each}
+		</section>
+
+		<div class="px-8 py-4 text-xs text-neutral-500">
+			Nothing on this page phones home. Requests leave only when you press Watch.
+		</div>
 
 		{#if watched.length}
-			{@render channelList('Previously watched', watched)}
+			<div class="px-8 pb-16">
+				{@render channelList('Previously watched', watched)}
+			</div>
 		{/if}
 	</div>
 {/if}
