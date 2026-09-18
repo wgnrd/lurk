@@ -46,13 +46,10 @@
 	{#if auth.isValid}
 		<form onsubmit={(e) => (e.preventDefault(), save())} class="flex items-start">
 			<aside class="w-64 shrink-0 self-stretch border-r-2 border-neutral-900">
-				<div class="border-b-2 border-neutral-200 px-5 py-5">
+				<div class="px-5 py-5">
 					<h1 class="text-2xl font-black">Settings</h1>
 					<p class="mt-1 text-xs text-neutral-500">Scoped to your account.</p>
 				</div>
-				<nav class="py-2 text-sm font-black">
-					<div class="border-l-4 border-red-600 bg-red-50 px-5 py-2 text-red-700">Playback</div>
-				</nav>
 			</aside>
 
 			<div class="min-w-0 flex-1">
@@ -75,30 +72,23 @@
 					</button>
 				</div>
 
-				<div class="px-8 py-6">
-					<div class="border-2 border-neutral-900 bg-white">
-						<div class="border-b-2 border-neutral-900 px-6 py-4">
-							<h2 class="text-xl font-black">Playback</h2>
-						</div>
-						<div class="flex items-center gap-6 border-t border-neutral-200 px-6 py-5 first:border-t-0">
-							<div class="flex-1">
-								<label for="default_quality" class="text-sm font-semibold">Default quality</label>
-								<p class="mt-1 text-xs text-neutral-500">
-									Used when a channel doesn't offer this exact rendition; falls back to best.
-								</p>
-							</div>
-							<select
-								id="default_quality"
-								bind:value={defaultQuality}
-								onchange={() => (saved = false)}
-								class="min-w-40 rounded border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm outline-none focus:border-neutral-900"
-							>
-								{#each qualities as q (q)}
-									<option value={q}>{q}</option>
-								{/each}
-							</select>
-						</div>
+				<div class="flex items-center gap-6 px-8 py-6">
+					<div class="flex-1">
+						<label for="default_quality" class="text-sm font-semibold">Default quality</label>
+						<p class="mt-1 text-xs text-neutral-500">
+							Used when a channel doesn't offer this exact rendition; falls back to best.
+						</p>
 					</div>
+					<select
+						id="default_quality"
+						bind:value={defaultQuality}
+						onchange={() => (saved = false)}
+						class="min-w-40 rounded border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm outline-none focus:border-neutral-900"
+					>
+						{#each qualities as q (q)}
+							<option value={q}>{q}</option>
+						{/each}
+					</select>
 				</div>
 			</div>
 		</form>
