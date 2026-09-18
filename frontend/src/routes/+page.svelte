@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { getWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { formatViewers, formatUptime } from '$lib/format';
@@ -25,14 +24,7 @@
 		started_at: null
 	};
 
-	const landingPoints = [
-		{ stat: '0', title: 'Ads', body: "Twitch's ads never reach your browser — the node fetches streams directly." },
-		{ stat: '1', title: 'Hop', body: 'Video comes straight from Twitch through your box, nothing else in between.' },
-		{ stat: 'Off', title: 'Tracking', body: 'No analytics, no cookies for viewers. Sign in only if you want to follow channels.' }
-	];
-
 	let inputValue = $state('');
-	let watched = $state<ChannelStatus[]>([]);
 	let followed = $state<ChannelStatus[]>([]);
 	let offlineSort = $state<'recent' | 'az'>('recent');
 	let now = $state(Date.now());
@@ -71,11 +63,7 @@
 	}
 
 	onMount(() => {
-		if (auth.isValid && auth.user) {
-			refreshFollowed();
-		} else {
-			withMeta(getWatched()).then((r) => (watched = r));
-		}
+		if (auth.isValid && auth.user) refreshFollowed();
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		// ponytail: polling instead of a websocket/live-update push; fine at this scale
 		const poll = setInterval(refreshFollowed, 30000);
@@ -85,36 +73,6 @@
 		};
 	});
 </script>
-
-{#snippet channelList(title: string, items: ChannelStatus[])}
-	<div class="w-full max-w-sm">
-		<h2 class="mb-2 text-sm font-bold text-neutral-500">{title}</h2>
-		<ul class="flex flex-col gap-1">
-			{#each items as { channel, is_live, thumbnail_url }}
-				<li>
-					<a
-						href="/{channel}"
-						class="flex items-center justify-between border border-neutral-300 bg-white px-3 py-2 hover:border-neutral-900"
-					>
-						<span class="flex items-center gap-2">
-							{#if thumbnail_url}
-								<img src={thumbnail_url} alt="" class="h-8 w-8 rounded object-cover" />
-							{/if}
-							{channel}
-						</span>
-						{#if is_live}
-							<span class="bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase text-white">Live</span>
-						{:else}
-							<span class="bg-neutral-200 px-1.5 py-0.5 text-xs font-bold uppercase text-neutral-500"
-								>Offline</span
-							>
-						{/if}
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</div>
-{/snippet}
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-neutral-50 text-neutral-900">
@@ -242,7 +200,7 @@
 			</div>
 		</header>
 
-		<section class="border-b-2 border-neutral-900 bg-white px-8 py-20">
+		<section class="bg-white px-8 py-20">
 			<div class="mx-auto max-w-3xl">
 				<p class="text-xs font-bold uppercase tracking-widest text-neutral-500">
 					Self-hosted Twitch client &middot; your hardware, your rules
@@ -274,25 +232,5 @@
 				</p>
 			</div>
 		</section>
-
-		<section class="grid grid-cols-1 border-b-2 border-neutral-900 sm:grid-cols-3">
-			{#each landingPoints as p}
-				<div class="border-neutral-300 px-8 py-8 sm:border-r sm:last:border-r-0">
-					<div class="text-3xl font-black tracking-tight">{p.stat}</div>
-					<div class="mt-1 font-black">{p.title}</div>
-					<div class="mt-1 max-w-xs text-sm text-neutral-500">{p.body}</div>
-				</div>
-			{/each}
-		</section>
-
-		<div class="px-8 py-4 text-xs text-neutral-500">
-			Nothing on this page phones home. Requests leave only when you press Watch.
-		</div>
-
-		{#if watched.length}
-			<div class="px-8 pb-16">
-				{@render channelList('Previously watched', watched)}
-			</div>
-		{/if}
 	</div>
 {/if}
