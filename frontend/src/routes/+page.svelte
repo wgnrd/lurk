@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { getWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { formatViewers, formatUptime } from '$lib/format';
@@ -26,7 +25,6 @@
 	};
 
 	let inputValue = $state('');
-	let watched = $state<ChannelStatus[]>([]);
 	let followed = $state<ChannelStatus[]>([]);
 	let offlineSort = $state<'recent' | 'az'>('recent');
 	let now = $state(Date.now());
@@ -65,11 +63,7 @@
 	}
 
 	onMount(() => {
-		if (auth.isValid && auth.user) {
-			refreshFollowed();
-		} else {
-			withMeta(getWatched()).then((r) => (watched = r));
-		}
+		if (auth.isValid && auth.user) refreshFollowed();
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		// ponytail: polling instead of a websocket/live-update push; fine at this scale
 		const poll = setInterval(refreshFollowed, 30000);
@@ -79,36 +73,6 @@
 		};
 	});
 </script>
-
-{#snippet channelList(title: string, items: ChannelStatus[])}
-	<div class="w-full max-w-sm">
-		<h2 class="mb-2 text-sm font-semibold text-neutral-400">{title}</h2>
-		<ul class="flex flex-col gap-1">
-			{#each items as { channel, is_live, thumbnail_url }}
-				<li>
-					<a
-						href="/{channel}"
-						class="flex items-center justify-between rounded border border-neutral-800 bg-neutral-900 px-3 py-2 hover:border-twitch"
-					>
-						<span class="flex items-center gap-2">
-							{#if thumbnail_url}
-								<img src={thumbnail_url} alt="" class="h-8 w-8 rounded object-cover" />
-							{/if}
-							{channel}
-						</span>
-						{#if is_live}
-							<span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase">Live</span>
-						{:else}
-							<span class="rounded bg-neutral-700 px-1.5 py-0.5 text-xs font-bold uppercase"
-								>Offline</span
-							>
-						{/if}
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</div>
-{/snippet}
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-neutral-50 text-neutral-900">
@@ -223,25 +187,50 @@
 		</main>
 	</div>
 {:else}
-	<div class="flex min-h-screen flex-col items-center gap-6 px-4 py-16">
-		<h1 class="text-4xl font-bold text-twitch">streamwatch</h1>
-		<p class="text-neutral-400">Watch any Twitch stream. No account, no tracking, no ads.</p>
-		<form onsubmit={(e) => (e.preventDefault(), watch())} class="flex w-full max-w-sm gap-2">
-			<input
-				bind:value={inputValue}
-				placeholder="channel name"
-				class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 outline-none focus:border-twitch"
-			/>
-			<button
-				type="submit"
-				class="rounded bg-twitch px-4 py-2 font-semibold text-white hover:opacity-90"
+	<div class="min-h-screen bg-neutral-50 text-neutral-900">
+		<header class="flex items-center gap-4 border-b-2 border-neutral-900 bg-white px-8 py-4">
+			<a href="/" class="text-xl font-black tracking-tight lowercase"
+				>streamwatch<span class="text-red-600">.</span></a
 			>
-				Watch
-			</button>
-		</form>
+			<div class="ml-auto flex items-center gap-4">
+				<a href="/login" class="text-sm font-bold hover:text-red-600">Log in</a>
+				<a href="/register" class="bg-red-600 px-4 py-2 text-sm font-bold text-white hover:opacity-90"
+					>Sign up</a
+				>
+			</div>
+		</header>
 
-		{#if watched.length}
-			{@render channelList('Previously watched', watched)}
-		{/if}
+		<section class="bg-white px-8 py-20">
+			<div class="mx-auto max-w-3xl">
+				<p class="text-xs font-bold uppercase tracking-widest text-neutral-500">
+					Self-hosted Twitch client &middot; your hardware, your rules
+				</p>
+				<h1 class="mt-4 text-6xl font-black leading-none tracking-tight">
+					Watch Twitch<br />through your own box.
+				</h1>
+				<p class="mt-5 max-w-xl text-lg leading-relaxed text-neutral-600">
+					No ads, no tracking, no account required to watch. Search any channel and streamwatch
+					pulls it straight through your node.
+				</p>
+
+				<form
+					onsubmit={(e) => (e.preventDefault(), watch())}
+					class="mt-10 flex max-w-2xl border-2 border-neutral-900 bg-white shadow-md"
+				>
+					<input
+						bind:value={inputValue}
+						placeholder="Channel name or twitch.tv URL"
+						class="min-w-0 flex-1 px-6 py-5 text-xl text-neutral-900 outline-none placeholder:text-neutral-400"
+					/>
+					<button type="submit" class="bg-red-600 px-8 font-black text-white hover:opacity-90">
+						Watch
+					</button>
+				</form>
+				<p class="mt-3 text-sm text-neutral-500">
+					Paste a link like <span class="font-semibold text-neutral-900">twitch.tv/hexline</span> or
+					just type the channel name.
+				</p>
+			</div>
+		</section>
 	</div>
 {/if}
