@@ -109,6 +109,22 @@
 	onDestroy(() => {
 		clearTimeout(retryTimeout);
 		video.removeEventListener('error', onVideoError);
+		if (document.pictureInPictureElement === video) {
+			// keep the stream alive in the PiP window after leaving the page; tear down when it closes
+			const v = video;
+			v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+			document.body.appendChild(v);
+			v.addEventListener(
+				'leavepictureinpicture',
+				() => {
+					v.removeAttribute('src');
+					v.load();
+					v.remove();
+				},
+				{ once: true }
+			);
+			return;
+		}
 		video.removeAttribute('src');
 		video.load();
 	});
