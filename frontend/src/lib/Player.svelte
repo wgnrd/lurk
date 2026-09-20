@@ -1,5 +1,16 @@
+<script lang="ts" module>
+	let orphan: { v: HTMLVideoElement; channel: string } | null = null;
+
+	function destroyVideo(v: HTMLVideoElement) {
+		v.removeAttribute('src');
+		v.load();
+		v.remove();
+	}
+</script>
+
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { auth } from '$lib/pocketbase.svelte';
 
 	let {
@@ -98,6 +109,22 @@
 	}
 
 	onMount(() => {
+		const stale = document.pictureInPictureElement as HTMLVideoElement | null;
+		if (stale) {
+			stale.dataset.replaced = '1';
+			document.exitPictureInPicture().catch(() => {});
+		}
+		if (orphan?.channel === channel) {
+			// reuse the stream that was playing in PiP instead of reloading it
+			const o = orphan.v;
+			orphan = null;
+			o.style.cssText = '';
+			video.replaceWith(o);
+			video = o;
+			video.addEventListener('error', onVideoError);
+			loadQualities();
+			return;
+		}
 		video.addEventListener('error', onVideoError);
 		loadQualities().then(() => {
 			const preferred = auth.user?.default_quality;
@@ -117,9 +144,15 @@
 			v.addEventListener(
 				'leavepictureinpicture',
 				() => {
-					v.removeAttribute('src');
-					v.load();
-					v.remove();
+					const wasPaused = v.paused;
+					// ponytail: "back to tab" has no event; a video still playing after the leave is the best signal
+					setTimeout(() => {
+						if (!v.dataset.replaced && !wasPaused) {
+							orphan = { v, channel };
+							goto(`/${channel}`);
+							setTimeout(() => orphan?.v === v && ((orphan = null), destroyVideo(v)), 5000);
+						} else destroyVideo(v);
+					}, 300);
 				},
 				{ once: true }
 			);
