@@ -22,6 +22,7 @@
 
 	let meta = $state<Meta | null>(null);
 	let quality = $state('best');
+	let theater = $state(false);
 	let followId = $state<string | null>(null);
 	let now = $state(Date.now());
 	let metaInterval: ReturnType<typeof setInterval>;
@@ -75,7 +76,7 @@
 		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 				<div class="relative min-h-[40vh] flex-1 border-2 border-neutral-900 bg-black md:min-h-0">
-					<Player {channel} bind:quality />
+					<Player {channel} bind:quality bind:theater />
 					{#if meta?.is_live}
 						<div class="pointer-events-none absolute left-3 top-3 flex gap-2">
 							<span class="rounded bg-red-600 px-2 py-1 text-xs font-bold uppercase text-white"
@@ -133,7 +134,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="h-[40vh] w-full border-t-2 border-neutral-900 md:h-auto md:w-96 md:border-l-2 md:border-t-0">
+			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-neutral-900 md:h-auto md:w-96 md:border-l-2 md:border-t-0">
 				<Chat {channel} />
 			</div>
 		</div>
