@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
+	import { loadThirdPartyEmotes, toParts, type EmoteMap } from './emotes';
 	import { connectChat, MAX_MESSAGES, type ChatMessage, type ChatConnection, type ChatStatus } from './chat';
 
 	let { channel }: { channel: string } = $props();
@@ -11,6 +12,8 @@
 	let paused = $state(false);
 	let status = $state<ChatStatus>('connecting');
 	let connection: ChatConnection | null = null;
+	let thirdParty = $state<EmoteMap>(new Map());
+	let emotesRequested = false;
 	let tab = $state<'all' | 'mentions' | 'mods'>('all');
 
 	let visibleMessages = $derived(
@@ -25,6 +28,10 @@
 		connection = connectChat(
 			channel,
 			async (message) => {
+				if (!emotesRequested && message.roomId) {
+					emotesRequested = true;
+					loadThirdPartyEmotes(message.roomId).then((m) => (thirdParty = m));
+				}
 				messages.push(message);
 				if (messages.length > MAX_MESSAGES) {
 					messages = messages.slice(messages.length - MAX_MESSAGES);
@@ -91,7 +98,12 @@
 		{#each visibleMessages as message (message.id)}
 			<div class="break-words">
 				<span style="color: {message.color}" class="font-semibold">{message.displayName}</span>
-				<span class="text-neutral-900">: {message.text}</span>
+				<span class="text-neutral-900">:
+					{#each toParts(message, thirdParty) as part}
+						{#if 'emote' in part}
+							<img src={part.url} alt={part.emote} title={part.emote} loading="lazy" class="mx-0.5 inline-block h-7 align-middle" />
+						{:else}{part.text}{/if}
+					{/each}</span>
 			</div>
 		{/each}
 	</div>

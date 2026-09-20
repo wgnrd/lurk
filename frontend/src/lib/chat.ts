@@ -4,6 +4,8 @@ export interface ChatMessage {
 	color: string;
 	text: string;
 	isMod: boolean;
+	roomId: string;
+	emotes: { id: string; start: number; end: number }[];
 }
 
 const DEFAULT_COLOR = '#8a8a8a';
@@ -36,8 +38,25 @@ export function parseIrcLine(line: string): ChatMessage | null {
 		displayName: tags['display-name'] || 'anonymous',
 		color: tags['color'] || DEFAULT_COLOR,
 		text,
-		isMod: badges.includes('moderator') || badges.includes('broadcaster')
+		isMod: badges.includes('moderator') || badges.includes('broadcaster'),
+		roomId: tags['room-id'] ?? '',
+		emotes: parseEmotes(tags['emotes'])
 	};
+}
+
+function parseEmotes(tag = ''): ChatMessage['emotes'] {
+	// format: "25:0-4,12-16/1902:6-10"
+	return tag
+		.split('/')
+		.filter(Boolean)
+		.flatMap((entry) => {
+			const [id, ranges] = entry.split(':');
+			return ranges.split(',').map((r) => {
+				const [start, end] = r.split('-').map(Number);
+				return { id, start, end };
+			});
+		})
+		.sort((a, b) => a.start - b.start);
 }
 
 function parseTags(tagString: string): Record<string, string> {
