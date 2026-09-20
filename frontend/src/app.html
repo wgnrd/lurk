@@ -5,9 +5,16 @@
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>streamwatch</title>
+		<script>
+			// apply saved theme before first paint (PocketBase caches the user record in localStorage)
+			try {
+				var t = JSON.parse(localStorage.getItem('pocketbase_auth')).record.theme;
+				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+			} catch (e) {}
+		</script>
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover" class="bg-neutral-950 text-neutral-100">
+	<body data-sveltekit-preload-data="hover" class="bg-page text-fg">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

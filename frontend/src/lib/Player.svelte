@@ -186,14 +186,14 @@
 		<div class="absolute inset-0 flex items-center justify-center bg-black/80 text-sm text-neutral-200" role="dialog">
 			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
 				{#each SHORTCUTS as [k, d] (k)}
-					<dt class="font-mono text-neutral-400">{k}</dt>
+					<dt class="font-mono text-fg3">{k}</dt>
 					<dd>{d}</dd>
 				{/each}
 			</dl>
 		</div>
 	{/if}
 	{#if error}
-		<div class="absolute inset-0 flex items-center justify-center bg-black/70 text-sm text-neutral-300">
+		<div class="absolute inset-0 flex items-center justify-center bg-black/70 text-sm text-fg3">
 			{error}
 		</div>
 	{/if}

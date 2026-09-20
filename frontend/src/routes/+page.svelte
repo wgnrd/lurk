@@ -75,24 +75,24 @@
 </script>
 
 {#if auth.isValid}
-	<div class="min-h-screen bg-neutral-50 text-neutral-900">
+	<div class="min-h-screen bg-page text-fg">
 		<Header />
 
 		<main class="px-8 py-8">
 			<div class="mb-6 flex items-center justify-between">
 				<h1 class="flex items-baseline gap-3 text-3xl font-black">
 					Live now
-					<span class="text-base font-normal text-neutral-500">
+					<span class="text-base font-normal text-fg2">
 						{liveFollowed.length} of {followed.length} followed channels &middot; refreshed {refreshedSecondsAgo}s
 						ago
 					</span>
 				</h1>
-				<div class="flex overflow-hidden rounded border-2 border-neutral-900 text-sm font-medium">
-					<span class="bg-neutral-900 px-3 py-1.5 text-white">Followed</span>
-					<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-400"
+				<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
+					<span class="bg-fg px-3 py-1.5 text-page">Followed</span>
+					<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
 						>Categories</span
 					>
-					<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-400"
+					<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
 						>Local DVR</span
 					>
 				</div>
@@ -103,14 +103,14 @@
 					{#each liveFollowed as { channel, thumbnail_url, title, game, viewers, started_at }}
 						<a
 							href="/{channel}"
-							class="group flex flex-col overflow-hidden rounded border-2 border-neutral-900 bg-white"
+							class="group flex flex-col overflow-hidden rounded border-2 border-line bg-panel"
 						>
-							<div class="relative aspect-video w-full bg-neutral-200">
+							<div class="relative aspect-video w-full bg-skel">
 								{#if thumbnail_url}
 									<img src={thumbnail_url} alt="" class="h-full w-full object-cover" />
 								{/if}
 								<span
-									class="absolute left-2 top-2 rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase text-white"
+									class="absolute left-2 top-2 rounded bg-accent px-1.5 py-0.5 text-xs font-bold uppercase text-page"
 									>Live</span
 								>
 								{#if started_at}
@@ -124,12 +124,12 @@
 								{#if title}
 									<p class="line-clamp-2 text-sm font-semibold">{title}</p>
 								{/if}
-								<p class="text-sm text-neutral-500">
+								<p class="text-sm text-fg2">
 									{channel}{#if game}
 										&middot; {game}{/if}
 								</p>
 								{#if viewers !== null}
-									<p class="text-xs font-semibold text-red-600">
+									<p class="text-xs font-semibold text-accent">
 										{formatViewers(viewers)}
 									</p>
 								{/if}
@@ -140,29 +140,29 @@
 			{/if}
 
 			{#if offlineFollowed.length}
-				<div class="mt-10 border-t-2 border-neutral-900 pt-6">
+				<div class="mt-10 border-t-2 border-line pt-6">
 					<div class="mb-4 flex items-center justify-between">
 						<h2 class="flex items-baseline gap-3 text-2xl font-black">
 							Offline
-							<span class="text-base font-normal text-neutral-500">
+							<span class="text-base font-normal text-fg2">
 								{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
 								&middot; last seen from local cache
 							</span>
 						</h2>
-						<div class="flex overflow-hidden rounded border-2 border-neutral-900 text-sm font-medium">
+						<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
 							<button
 								onclick={() => (offlineSort = 'recent')}
 								class="px-3 py-1.5 {offlineSort === 'recent'
-									? 'bg-neutral-900 text-white'
-									: 'text-neutral-400 hover:text-neutral-600'}">Recently on</button
+									? 'bg-fg text-page'
+									: 'text-fg3 hover:text-fg2'}">Recently on</button
 							>
 							<button
 								onclick={() => (offlineSort = 'az')}
-								class="border-l-2 border-neutral-900 px-3 py-1.5 {offlineSort === 'az'
-									? 'bg-neutral-900 text-white'
-									: 'text-neutral-400 hover:text-neutral-600'}">A&ndash;Z</button
+								class="border-l-2 border-line px-3 py-1.5 {offlineSort === 'az'
+									? 'bg-fg text-page'
+									: 'text-fg3 hover:text-fg2'}">A&ndash;Z</button
 							>
-							<span class="cursor-default border-l-2 border-neutral-900 px-3 py-1.5 text-neutral-300"
+							<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
 								>Has VODs</span
 							>
 						</div>
@@ -171,12 +171,12 @@
 						{#each sortedOfflineFollowed as { channel, thumbnail_url }}
 							<a
 								href="/{channel}"
-								class="flex items-center gap-3 border-b border-neutral-200 py-3 pr-4 hover:text-red-600"
+								class="flex items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
 							>
 								{#if thumbnail_url}
 									<img src={thumbnail_url} alt="" class="h-9 w-9 rounded object-cover" />
 								{:else}
-									<div class="h-9 w-9 rounded bg-neutral-200"></div>
+									<div class="h-9 w-9 rounded bg-skel"></div>
 								{/if}
 								<span class="font-semibold">{channel}</span>
 							</a>
@@ -187,47 +187,47 @@
 		</main>
 	</div>
 {:else}
-	<div class="min-h-screen bg-neutral-50 text-neutral-900">
-		<header class="flex items-center gap-4 border-b-2 border-neutral-900 bg-white px-8 py-4">
+	<div class="min-h-screen bg-page text-fg">
+		<header class="flex items-center gap-4 border-b-2 border-line bg-panel px-8 py-4">
 			<a href="/" class="text-xl font-black tracking-tight lowercase"
-				>streamwatch<span class="text-red-600">.</span></a
+				>streamwatch<span class="text-accent">.</span></a
 			>
 			<div class="ml-auto flex items-center gap-4">
-				<a href="/login" class="text-sm font-bold hover:text-red-600">Log in</a>
-				<a href="/register" class="bg-red-600 px-4 py-2 text-sm font-bold text-white hover:opacity-90"
+				<a href="/login" class="text-sm font-bold hover:text-accent">Log in</a>
+				<a href="/register" class="bg-accent px-4 py-2 text-sm font-bold text-page hover:opacity-90"
 					>Sign up</a
 				>
 			</div>
 		</header>
 
-		<section class="bg-white px-8 py-20">
+		<section class="bg-panel px-8 py-20">
 			<div class="mx-auto max-w-3xl">
-				<p class="text-xs font-bold uppercase tracking-widest text-neutral-500">
+				<p class="text-xs font-bold uppercase tracking-widest text-fg2">
 					Self-hosted Twitch client &middot; your hardware, your rules
 				</p>
 				<h1 class="mt-4 text-6xl font-black leading-none tracking-tight">
 					Watch Twitch<br />through your own box.
 				</h1>
-				<p class="mt-5 max-w-xl text-lg leading-relaxed text-neutral-600">
+				<p class="mt-5 max-w-xl text-lg leading-relaxed text-fg2">
 					No ads, no tracking, no account required to watch. Search any channel and streamwatch
 					pulls it straight through your node.
 				</p>
 
 				<form
 					onsubmit={(e) => (e.preventDefault(), watch())}
-					class="mt-10 flex max-w-2xl border-2 border-neutral-900 bg-white shadow-md"
+					class="mt-10 flex max-w-2xl border-2 border-line bg-panel shadow-md"
 				>
 					<input
 						bind:value={inputValue}
 						placeholder="Channel name or twitch.tv URL"
-						class="min-w-0 flex-1 px-6 py-5 text-xl text-neutral-900 outline-none placeholder:text-neutral-400"
+						class="min-w-0 flex-1 px-6 py-5 text-xl text-fg outline-none placeholder:text-fg3"
 					/>
-					<button type="submit" class="bg-red-600 px-8 font-black text-white hover:opacity-90">
+					<button type="submit" class="bg-accent px-8 font-black text-page hover:opacity-90">
 						Watch
 					</button>
 				</form>
-				<p class="mt-3 text-sm text-neutral-500">
-					Paste a link like <span class="font-semibold text-neutral-900">twitch.tv/hexline</span> or
+				<p class="mt-3 text-sm text-fg2">
+					Paste a link like <span class="font-semibold text-fg">twitch.tv/hexline</span> or
 					just type the channel name.
 				</p>
 			</div>

@@ -71,15 +71,15 @@
 </script>
 
 {#key channel}
-	<div class="flex h-screen flex-col bg-neutral-50 text-neutral-900">
+	<div class="flex h-screen flex-col bg-page text-fg">
 		<Header />
 		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<div class="relative min-h-[40vh] flex-1 border-2 border-neutral-900 bg-black md:min-h-0">
+				<div class="relative min-h-[40vh] flex-1 border-2 border-line bg-black md:min-h-0">
 					<Player {channel} bind:quality bind:theater />
 					{#if meta?.is_live}
 						<div class="pointer-events-none absolute left-3 top-3 flex gap-2">
-							<span class="rounded bg-red-600 px-2 py-1 text-xs font-bold uppercase text-white"
+							<span class="rounded bg-accent px-2 py-1 text-xs font-bold uppercase text-page"
 								>Live</span
 							>
 							{#if meta.started_at}
@@ -92,7 +92,7 @@
 					{/if}
 				</div>
 				<div
-					class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-neutral-900 bg-white px-4 py-3"
+					class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line bg-panel px-4 py-3"
 				>
 					<div class="flex min-w-0 items-center gap-3">
 						{#if meta?.avatar_url}
@@ -100,11 +100,11 @@
 						{/if}
 						<div class="min-w-0">
 							<p class="truncate font-bold">{meta?.title ?? channel}</p>
-							<p class="truncate text-sm text-neutral-500">
+							<p class="truncate text-sm text-fg2">
 								{channel}{#if meta?.game}
 									&middot; {meta.game}{/if}
 								{#if meta?.viewers != null}
-									&middot; <span class="font-semibold text-red-600"
+									&middot; <span class="font-semibold text-accent"
 										>{formatViewers(meta.viewers)} viewers</span
 									>{/if}
 								{#if meta?.channel_not_found}
@@ -114,19 +114,19 @@
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
 						<span
-							class="cursor-default rounded border-2 border-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-400"
+							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
 							>Multi-view</span
 						>
 						<span
-							class="cursor-default rounded border-2 border-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-400"
+							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
 							>Record</span
 						>
 						{#if auth.isValid}
 							<button
 								onclick={toggleFollow}
 								class="rounded px-3 py-1.5 text-sm font-bold {followId
-									? 'border-2 border-neutral-900 text-neutral-600 hover:bg-neutral-100'
-									: 'bg-red-600 text-white hover:opacity-90'}"
+									? 'border-2 border-line text-fg2 hover:bg-field'
+									: 'bg-accent text-page hover:opacity-90'}"
 							>
 								{followId ? 'Following' : 'Follow'}
 							</button>
@@ -134,7 +134,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-neutral-900 md:h-auto md:w-96 md:border-l-2 md:border-t-0">
+			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-line md:h-auto md:w-96 md:border-l-2 md:border-t-0">
 				<Chat {channel} />
 			</div>
 		</div>

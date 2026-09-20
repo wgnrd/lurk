@@ -61,21 +61,21 @@
 	<button
 		onclick={() => (tab = value)}
 		class="px-3 py-1.5 {tab === value
-			? 'border-b-2 border-red-600 font-semibold text-neutral-900'
-			: 'text-neutral-500 hover:text-neutral-700'}">{label}</button
+			? 'border-b-2 border-danger font-semibold text-fg'
+			: 'text-fg2 hover:text-fg2'}">{label}</button
 	>
 {/snippet}
 
-<div class="flex h-full flex-col bg-white">
-	<div class="flex items-center justify-between border-b-2 border-neutral-900 px-3 py-2">
+<div class="flex h-full flex-col bg-panel">
+	<div class="flex items-center justify-between border-b-2 border-line px-3 py-2">
 		<span class="font-bold">Chat</span>
-		<span class="text-xs text-neutral-500">
+		<span class="text-xs text-fg2">
 			{#if status !== 'connected'}
 				<button
 					onclick={() => connection?.reconnect()}
-					class="flex items-center gap-1.5 rounded bg-neutral-100 px-2 py-0.5 hover:bg-neutral-200"
+					class="flex items-center gap-1.5 rounded bg-field px-2 py-0.5 hover:bg-skel2"
 				>
-					<span class="h-1.5 w-1.5 rounded-full {status === 'connecting' ? 'bg-yellow-500' : 'bg-red-500'}"></span>
+					<span class="h-1.5 w-1.5 rounded-full {status === 'connecting' ? 'bg-yellow-500' : 'bg-danger'}"></span>
 					{status === 'connecting' ? 'Connecting…' : 'Disconnected — reconnect'}
 				</button>
 			{:else}
@@ -83,7 +83,7 @@
 			{/if}
 		</span>
 	</div>
-	<div class="flex border-b-2 border-neutral-900 text-sm">
+	<div class="flex border-b-2 border-line text-sm">
 		{@render tabButton('all', 'All')}
 		{@render tabButton('mentions', 'Mentions')}
 		{@render tabButton('mods', 'Mods')}
@@ -98,7 +98,7 @@
 		{#each visibleMessages as message (message.id)}
 			<div class="break-words">
 				<span style="color: {message.color}" class="font-semibold">{message.displayName}</span>
-				<span class="text-neutral-900">:
+				<span class="text-fg">:
 					{#each toParts(message, thirdParty) as part}
 						{#if 'emote' in part}
 							<img src={part.url} alt={part.emote} title={part.emote} class="mx-0.5 inline-block h-7 align-middle" />
@@ -107,9 +107,9 @@
 			</div>
 		{/each}
 	</div>
-	<div class="flex items-center justify-between border-t-2 border-neutral-900 px-3 py-1.5 text-xs text-neutral-500">
+	<div class="flex items-center justify-between border-t-2 border-line px-3 py-1.5 text-xs text-fg2">
 		<span class="flex items-center gap-1.5">
-			<span class="h-1.5 w-1.5 rounded-full bg-neutral-400"></span>
+			<span class="h-1.5 w-1.5 rounded-full bg-fg3"></span>
 			Read-only relay
 		</span>
 		<span>Auto-scroll {paused ? 'off' : 'on'}</span>
