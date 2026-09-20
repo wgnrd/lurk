@@ -101,7 +101,7 @@
 				<span class="text-neutral-900">:
 					{#each toParts(message, thirdParty) as part}
 						{#if 'emote' in part}
-							<img src={part.url} alt={part.emote} title={part.emote} loading="lazy" class="mx-0.5 inline-block h-7 align-middle" />
+							<img src={part.url} alt={part.emote} title={part.emote} class="mx-0.5 inline-block h-7 align-middle" />
 						{:else}{part.text}{/if}
 					{/each}</span>
 			</div>

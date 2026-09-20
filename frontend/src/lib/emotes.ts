@@ -1,7 +1,7 @@
 import type { ChatMessage } from './chat';
 
 export type EmoteMap = Map<string, string>;
-export type Part = { text: string } | { emote: string; url: string };
+type Part = { text: string } | { emote: string; url: string };
 
 const j = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
@@ -41,11 +41,7 @@ export function toParts(msg: ChatMessage, thirdParty: EmoteMap): Part[] {
 		for (const tok of s.split(/(\s+)/)) {
 			const url = thirdParty.get(tok);
 			if (url) parts.push({ emote: tok, url });
-			else if (tok) {
-				const last = parts[parts.length - 1];
-				if (last && 'text' in last) last.text += tok;
-				else parts.push({ text: tok });
-			}
+			else if (tok) parts.push({ text: tok });
 		}
 	};
 
