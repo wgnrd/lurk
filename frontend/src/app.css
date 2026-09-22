@@ -1,3 +1,53 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Catppuccin Latte (light) / Mocha (dark). Accent = lavender. */
+:root {
+	color-scheme: light;
+	--page: #eff1f5;
+	--panel: #e6e9ef;
+	--field: #dce0e8;
+	--skel: #ccd0da;
+	--skel2: #bcc0cc;
+	--fg: #4c4f69;
+	--fg2: #6c6f85;
+	--fg3: #8c8fa1;
+	--line: #4c4f69;
+	--line2: #ccd0da;
+	--accent: #7287fd;
+	--danger: #d20f39;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--page: #1e1e2e;
+	--panel: #181825;
+	--field: #11111b;
+	--skel: #313244;
+	--skel2: #45475a;
+	--fg: #cdd6f4;
+	--fg2: #a6adc8;
+	--fg3: #7f849c;
+	--line: #6c7086;
+	--line2: #313244;
+	--accent: #b4befe;
+	--danger: #f38ba8;
+}
+/* auto: follow the OS unless data-theme forces light */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--page: #1e1e2e;
+		--panel: #181825;
+		--field: #11111b;
+		--skel: #313244;
+		--skel2: #45475a;
+		--fg: #cdd6f4;
+		--fg2: #a6adc8;
+		--fg3: #7f849c;
+		--line: #6c7086;
+		--line2: #313244;
+		--accent: #b4befe;
+		--danger: #f38ba8;
+	}
+}

@@ -18,15 +18,15 @@
 	}
 </script>
 
-<div class="flex min-h-screen flex-col items-center gap-6 bg-neutral-50 px-4 py-16 text-neutral-900">
+<div class="flex min-h-screen flex-col items-center gap-6 bg-page px-4 py-16 text-fg">
 	<a href="/" class="text-xl font-black tracking-tight lowercase"
-		>streamwatch<span class="text-red-600">.</span></a
+		>streamwatch<span class="text-accent">.</span></a
 	>
 
-	<div class="w-full max-w-sm border-2 border-neutral-900 bg-white shadow-lg">
-		<div class="flex border-b-2 border-neutral-900 text-sm font-black">
-			<span class="flex-1 bg-neutral-900 px-4 py-3 text-center text-white">Sign in</span>
-			<a href="/register" class="flex-1 px-4 py-3 text-center text-neutral-500 hover:text-neutral-900"
+	<div class="w-full max-w-sm border-2 border-line bg-panel shadow-lg">
+		<div class="flex border-b-2 border-line text-sm font-black">
+			<span class="flex-1 bg-fg px-4 py-3 text-center text-page">Sign in</span>
+			<a href="/register" class="flex-1 px-4 py-3 text-center text-fg2 hover:text-fg"
 				>Sign up</a
 			>
 		</div>
@@ -36,18 +36,18 @@
 			class="flex flex-col gap-4 px-6 py-6"
 		>
 			<label class="flex flex-col gap-1.5">
-				<span class="text-xs font-bold uppercase tracking-wide text-neutral-500">Email</span>
+				<span class="text-xs font-bold uppercase tracking-wide text-fg2">Email</span>
 				<input
 					bind:value={email}
 					type="email"
 					placeholder="you@example.com"
 					required
-					class="border border-neutral-300 bg-neutral-100 px-3 py-2.5 text-sm outline-none focus:border-neutral-900"
+					class="border border-line2 bg-field px-3 py-2.5 text-sm outline-none focus:border-line"
 				/>
 			</label>
 			<label class="flex flex-col gap-1.5">
-				<span class="text-xs font-bold uppercase tracking-wide text-neutral-500">Password</span>
-				<span class="flex items-center border border-neutral-300 bg-neutral-100 pr-3">
+				<span class="text-xs font-bold uppercase tracking-wide text-fg2">Password</span>
+				<span class="flex items-center border border-line2 bg-field pr-3">
 					<input
 						bind:value={password}
 						type={showPassword ? 'text' : 'password'}
@@ -58,26 +58,26 @@
 					<button
 						type="button"
 						onclick={() => (showPassword = !showPassword)}
-						class="text-xs font-semibold text-neutral-500 hover:text-neutral-900"
+						class="text-xs font-semibold text-fg2 hover:text-fg"
 						>{showPassword ? 'Hide' : 'Show'}</button
 					>
 				</span>
 			</label>
 
 			{#if error}
-				<p class="text-sm text-red-600">{error}</p>
+				<p class="text-sm text-danger">{error}</p>
 			{/if}
 
 			<button
 				type="submit"
-				class="bg-red-600 px-4 py-3 text-sm font-black text-white hover:opacity-90"
+				class="bg-accent px-4 py-3 text-sm font-black text-page hover:opacity-90"
 			>
 				Sign in
 			</button>
 
-			<div class="flex items-center gap-3 border-t border-neutral-200 pt-4 text-sm">
-				<span class="text-neutral-500">No account yet?</span>
-				<a href="/register" class="font-semibold text-red-600 hover:opacity-80">Sign up</a>
+			<div class="flex items-center gap-3 border-t border-line2 pt-4 text-sm">
+				<span class="text-fg2">No account yet?</span>
+				<a href="/register" class="font-semibold text-accent hover:opacity-80">Sign up</a>
 			</div>
 		</form>
 	</div>
