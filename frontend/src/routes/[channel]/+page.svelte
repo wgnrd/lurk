@@ -113,9 +113,10 @@
 						</div>
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
-						<span
-							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
-							>Multi-view</span
+						<a
+							href="/multiview?channels={channel}"
+							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+							>Multi-view</a
 						>
 						<span
 							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
