@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
+	import { suggestedColors, nextColor } from '$lib/format';
 
 	// Actual per-channel quality names vary (e.g. "480p30" vs "480p60"); if a
 	// channel doesn't have the picked one, the player falls back to "best".
@@ -26,19 +27,6 @@
 
 	type Label = { id: string; name: string; color: string };
 	let labels = $state<Label[]>([]);
-	// Catppuccin Latte accents: saturated enough to read on both themes
-	const suggestedColors = [
-		'#d20f39',
-		'#fe640b',
-		'#df8e1d',
-		'#40a02b',
-		'#179299',
-		'#04a5e5',
-		'#1e66f5',
-		'#7287fd',
-		'#8839ef',
-		'#ea76cb'
-	];
 
 	$effect(() => {
 		if (auth.user)
@@ -51,11 +39,7 @@
 		if (!auth.user) return;
 		const label = await pb
 			.collection('labels')
-			.create<Label>({
-				user: auth.user.id,
-				name: 'New label',
-				color: suggestedColors.find((c) => !labels.some((l) => l.color === c)) ?? suggestedColors[0]
-			});
+			.create<Label>({ user: auth.user.id, name: 'New label', color: nextColor(labels) });
 		labels.push(label);
 	}
 
@@ -163,7 +147,7 @@
 					<div class="flex-1">
 						<p class="text-sm font-semibold">Channel labels</p>
 						<p class="mt-1 text-xs text-fg2">
-							Optional tags for followed channels. Assign them from a channel's page. Changes save
+							Optional tags for followed channels. Assign or create them from a channel's page. Changes save
 							immediately.
 						</p>
 					</div>

@@ -3,7 +3,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { addWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
-	import { formatViewers, formatUptime } from '$lib/format';
+	import { formatViewers, formatUptime, nextColor } from '$lib/format';
 	import Header from '$lib/Header.svelte';
 	import Chat from '$lib/Chat.svelte';
 	import Player from '$lib/Player.svelte';
@@ -25,8 +25,17 @@
 	let theater = $state(false);
 	let followId = $state<string | null>(null);
 	let followLabels = $state<string[]>([]);
-	let allLabels = $state<{ id: string; name: string; color: string }[]>([]);
+	type Label = { id: string; name: string; color: string };
+	let allLabels = $state<Label[]>([]);
 	let labelsUp = $state(false);
+	let labelQuery = $state('');
+	let matchingLabels = $derived(
+		allLabels.filter((l) => l.name.toLowerCase().includes(labelQuery.trim().toLowerCase()))
+	);
+	let canCreateLabel = $derived(
+		labelQuery.trim() !== '' &&
+			!allLabels.some((l) => l.name.toLowerCase() === labelQuery.trim().toLowerCase())
+	);
 
 	// open the labels menu upward when it would run off the bottom of the viewport
 	function placeLabels(e: Event) {
@@ -60,7 +69,7 @@
 		} catch {
 			followId = null;
 		}
-		allLabels = await pb.collection('labels').getFullList({ sort: 'name' });
+		allLabels = await pb.collection('labels').getFullList<Label>({ sort: 'name' });
 	}
 
 	async function toggleLabel(id: string) {
@@ -69,6 +78,23 @@
 			? followLabels.filter((l) => l !== id)
 			: [...followLabels, id];
 		await pb.collection('follows').update(followId, { labels: followLabels });
+	}
+
+	async function createLabel() {
+		if (!auth.user || !canCreateLabel) return;
+		const label = await pb
+			.collection('labels')
+			.create<Label>({ user: auth.user.id, name: labelQuery.trim(), color: nextColor(allLabels) });
+		allLabels = [...allLabels, label].sort((a, b) => a.name.localeCompare(b.name));
+		labelQuery = '';
+		await toggleLabel(label.id);
+	}
+
+	function onLabelQueryKey(e: KeyboardEvent) {
+		if (e.key !== 'Enter') return;
+		e.preventDefault();
+		if (canCreateLabel) createLabel();
+		else if (matchingLabels.length === 1) toggleLabel(matchingLabels[0].id);
 	}
 
 	async function toggleFollow() {
@@ -143,7 +169,7 @@
 							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
 							>Multi-view</a
 						>
-						{#if followId && allLabels.length}
+						{#if followId}
 							<details class="relative" ontoggle={placeLabels}>
 								<summary
 									class="flex cursor-pointer list-none items-center gap-1.5 rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
@@ -156,7 +182,14 @@
 								<div
 									class="absolute right-0 z-10 {labelsUp ? 'bottom-full mb-2' : 'mt-2'} flex w-48 flex-col rounded border border-line2 bg-panel px-3 py-2 text-sm shadow-lg"
 								>
-									{#each allLabels as l (l.id)}
+									<input
+										bind:value={labelQuery}
+										onkeydown={onLabelQueryKey}
+										placeholder="Search or create…"
+										aria-label="Search labels"
+										class="mb-1 rounded border border-line2 bg-field px-2 py-1 text-sm outline-none focus:border-line"
+									/>
+									{#each matchingLabels as l (l.id)}
 										<label class="flex cursor-pointer items-center gap-2 py-1">
 											<input
 												type="checkbox"
@@ -168,6 +201,16 @@
 											<span class="truncate">{l.name}</span>
 										</label>
 									{/each}
+									{#if canCreateLabel}
+										<button
+											type="button"
+											onclick={createLabel}
+											class="truncate py-1 text-left text-fg2 hover:text-accent"
+											>+ Create “{labelQuery.trim()}”</button
+										>
+									{:else if !matchingLabels.length}
+										<p class="py-1 text-fg3">Type to create a label</p>
+									{/if}
 								</div>
 							</details>
 						{/if}
