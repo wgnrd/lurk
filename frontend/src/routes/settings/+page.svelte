@@ -151,12 +151,24 @@
 							immediately.
 						</p>
 					</div>
-					<div class="flex min-w-72 flex-col gap-2">
-						{#each labels as label (label.id)}
-							<div class="flex flex-col gap-1.5">
+					<details class="group min-w-72">
+						<summary
+							class="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-fg2 hover:text-fg"
+						>
+							<span class="inline-block transition-transform group-open:rotate-90">&rsaquo;</span>
+							{labels.length} label{labels.length === 1 ? '' : 's'}
+							<span class="flex gap-1">
+								{#each labels as l (l.id)}
+									<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
+								{/each}
+							</span>
+						</summary>
+						<div class="mt-3 flex flex-col gap-2">
+							{#each labels as label (label.id)}
 								<div class="flex items-center gap-2">
 									<input
 										type="color"
+										list="suggested-colors"
 										bind:value={label.color}
 										onchange={() => updateLabel(label)}
 										aria-label="Label color"
@@ -175,28 +187,21 @@
 										class="px-2 text-sm text-fg3 hover:text-danger">Delete</button
 									>
 								</div>
-								<div class="flex gap-1.5 pl-11">
-									{#each suggestedColors as c (c)}
-										<button
-											type="button"
-											onclick={() => ((label.color = c), updateLabel(label))}
-											aria-label="Use color {c}"
-											class="h-4 w-4 rounded-full {label.color.toLowerCase() === c
-												? 'ring-2 ring-fg ring-offset-1 ring-offset-page'
-												: ''}"
-											style:background={c}
-										></button>
-									{/each}
-								</div>
-							</div>
-						{/each}
-						<button
-							type="button"
-							onclick={addLabel}
-							class="self-start rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
-							>Add label</button
-						>
-					</div>
+							{/each}
+							<button
+								type="button"
+								onclick={addLabel}
+								class="self-start rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+								>Add label</button
+							>
+						</div>
+						<!-- suggestions show inside the native color picker (Chromium; others ignore it) -->
+						<datalist id="suggested-colors">
+							{#each suggestedColors as c (c)}
+								<option value={c}></option>
+							{/each}
+						</datalist>
+					</details>
 				</div>
 			</div>
 		</form>
