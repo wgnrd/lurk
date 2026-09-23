@@ -26,6 +26,18 @@
 	let followId = $state<string | null>(null);
 	let followLabels = $state<string[]>([]);
 	let allLabels = $state<{ id: string; name: string; color: string }[]>([]);
+	let labelsUp = $state(false);
+
+	// open the labels menu upward when it would run off the bottom of the viewport
+	function placeLabels(e: Event) {
+		const details = e.currentTarget as HTMLDetailsElement;
+		if (!details.open) return;
+		labelsUp = false;
+		const menu = details.lastElementChild as HTMLElement;
+		requestAnimationFrame(() => {
+			labelsUp = menu.getBoundingClientRect().bottom > window.innerHeight;
+		});
+	}
 	let now = $state(Date.now());
 	let metaInterval: ReturnType<typeof setInterval>;
 
@@ -131,12 +143,8 @@
 							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
 							>Multi-view</a
 						>
-						<span
-							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
-							>Record</span
-						>
 						{#if followId && allLabels.length}
-							<details class="relative">
+							<details class="relative" ontoggle={placeLabels}>
 								<summary
 									class="flex cursor-pointer list-none items-center gap-1.5 rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
 								>
@@ -146,7 +154,7 @@
 									Labels
 								</summary>
 								<div
-									class="absolute right-0 z-10 mt-2 flex w-48 flex-col rounded border border-line2 bg-panel px-3 py-2 text-sm shadow-lg"
+									class="absolute right-0 z-10 {labelsUp ? 'bottom-full mb-2' : 'mt-2'} flex w-48 flex-col rounded border border-line2 bg-panel px-3 py-2 text-sm shadow-lg"
 								>
 									{#each allLabels as l (l.id)}
 										<label class="flex cursor-pointer items-center gap-2 py-1">

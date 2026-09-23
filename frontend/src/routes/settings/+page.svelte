@@ -26,6 +26,19 @@
 
 	type Label = { id: string; name: string; color: string };
 	let labels = $state<Label[]>([]);
+	// Catppuccin Latte accents: saturated enough to read on both themes
+	const suggestedColors = [
+		'#d20f39',
+		'#fe640b',
+		'#df8e1d',
+		'#40a02b',
+		'#179299',
+		'#04a5e5',
+		'#1e66f5',
+		'#7287fd',
+		'#8839ef',
+		'#ea76cb'
+	];
 
 	$effect(() => {
 		if (auth.user)
@@ -38,7 +51,11 @@
 		if (!auth.user) return;
 		const label = await pb
 			.collection('labels')
-			.create<Label>({ user: auth.user.id, name: 'New label', color: '#7287fd' });
+			.create<Label>({
+				user: auth.user.id,
+				name: 'New label',
+				color: suggestedColors.find((c) => !labels.some((l) => l.color === c)) ?? suggestedColors[0]
+			});
 		labels.push(label);
 	}
 
@@ -152,26 +169,41 @@
 					</div>
 					<div class="flex min-w-72 flex-col gap-2">
 						{#each labels as label (label.id)}
-							<div class="flex items-center gap-2">
-								<input
-									type="color"
-									bind:value={label.color}
-									onchange={() => updateLabel(label)}
-									aria-label="Label color"
-									class="h-9 w-9 shrink-0 cursor-pointer rounded border border-line2 bg-field"
-								/>
-								<input
-									bind:value={label.name}
-									onchange={() => updateLabel(label)}
-									maxlength="32"
-									aria-label="Label name"
-									class="min-w-0 flex-1 rounded border border-line2 bg-field px-3 py-2 text-sm outline-none focus:border-line"
-								/>
-								<button
-									type="button"
-									onclick={() => deleteLabel(label)}
-									class="px-2 text-sm text-fg3 hover:text-danger">Delete</button
-								>
+							<div class="flex flex-col gap-1.5">
+								<div class="flex items-center gap-2">
+									<input
+										type="color"
+										bind:value={label.color}
+										onchange={() => updateLabel(label)}
+										aria-label="Label color"
+										class="h-9 w-9 shrink-0 cursor-pointer rounded border border-line2 bg-field"
+									/>
+									<input
+										bind:value={label.name}
+										onchange={() => updateLabel(label)}
+										maxlength="32"
+										aria-label="Label name"
+										class="min-w-0 flex-1 rounded border border-line2 bg-field px-3 py-2 text-sm outline-none focus:border-line"
+									/>
+									<button
+										type="button"
+										onclick={() => deleteLabel(label)}
+										class="px-2 text-sm text-fg3 hover:text-danger">Delete</button
+									>
+								</div>
+								<div class="flex gap-1.5 pl-11">
+									{#each suggestedColors as c (c)}
+										<button
+											type="button"
+											onclick={() => ((label.color = c), updateLabel(label))}
+											aria-label="Use color {c}"
+											class="h-4 w-4 rounded-full {label.color.toLowerCase() === c
+												? 'ring-2 ring-fg ring-offset-1 ring-offset-page'
+												: ''}"
+											style:background={c}
+										></button>
+									{/each}
+								</div>
 							</div>
 						{/each}
 						<button
