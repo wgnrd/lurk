@@ -31,7 +31,7 @@
 	$effect(() => {
 		if (auth.user)
 			pb.collection('labels')
-				.getFullList<Label>({ sort: 'created' })
+				.getFullList<Label>({ sort: 'name' })
 				.then((list) => (labels = list));
 	});
 
