@@ -24,6 +24,8 @@
 	let quality = $state('best');
 	let theater = $state(false);
 	let followId = $state<string | null>(null);
+	let followLabels = $state<string[]>([]);
+	let allLabels = $state<{ id: string; name: string; color: string }[]>([]);
 	let now = $state(Date.now());
 	let metaInterval: ReturnType<typeof setInterval>;
 
@@ -42,9 +44,19 @@
 				.collection('follows')
 				.getFirstListItem(`user="${auth.user.id}" && channel="${channel}"`);
 			followId = record.id;
+			followLabels = record.labels ?? [];
 		} catch {
 			followId = null;
 		}
+		allLabels = await pb.collection('labels').getFullList({ sort: 'name' });
+	}
+
+	async function toggleLabel(id: string) {
+		if (!followId) return;
+		followLabels = followLabels.includes(id)
+			? followLabels.filter((l) => l !== id)
+			: [...followLabels, id];
+		await pb.collection('follows').update(followId, { labels: followLabels });
 	}
 
 	async function toggleFollow() {
@@ -52,6 +64,7 @@
 		if (followId) {
 			await pb.collection('follows').delete(followId);
 			followId = null;
+			followLabels = [];
 		} else {
 			const record = await pb.collection('follows').create({ user: auth.user.id, channel });
 			followId = record.id;
@@ -122,6 +135,34 @@
 							class="cursor-default rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg3"
 							>Record</span
 						>
+						{#if followId && allLabels.length}
+							<details class="relative">
+								<summary
+									class="flex cursor-pointer list-none items-center gap-1.5 rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+								>
+									{#each allLabels.filter((l) => followLabels.includes(l.id)) as l (l.id)}
+										<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
+									{/each}
+									Labels
+								</summary>
+								<div
+									class="absolute right-0 z-10 mt-2 flex w-48 flex-col rounded border border-line2 bg-panel px-3 py-2 text-sm shadow-lg"
+								>
+									{#each allLabels as l (l.id)}
+										<label class="flex cursor-pointer items-center gap-2 py-1">
+											<input
+												type="checkbox"
+												checked={followLabels.includes(l.id)}
+												onchange={() => toggleLabel(l.id)}
+											/>
+											<span class="h-2.5 w-2.5 shrink-0 rounded-full" style:background={l.color}
+											></span>
+											<span class="truncate">{l.name}</span>
+										</label>
+									{/each}
+								</div>
+							</details>
+						{/if}
 						{#if auth.isValid}
 							<button
 								onclick={toggleFollow}

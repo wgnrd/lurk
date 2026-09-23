@@ -3,10 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { formatViewers, formatUptime } from '$lib/format';
+	import { formatViewers, formatUptime, textOn } from '$lib/format';
 
+	type Label = { id: string; name: string; color: string };
 	type ChannelStatus = {
 		channel: string;
+		labels: Label[];
 		is_live: boolean;
 		thumbnail_url: string | null;
 		title: string | null;
@@ -44,8 +46,10 @@
 		if (trimmed) goto(`/${trimmed}`);
 	}
 
-	async function withMeta(channels: string[]): Promise<ChannelStatus[]> {
-		const statuses = channels.map((channel) => ({ channel, ...EMPTY_STATUS }));
+	async function withMeta(
+		follows: { channel: string; labels: Label[] }[]
+	): Promise<ChannelStatus[]> {
+		const statuses = follows.map((f) => ({ ...f, ...EMPTY_STATUS }));
 		await Promise.all(
 			statuses.map(async (status) => {
 				const res = await fetch(`/meta/${status.channel}`);
@@ -57,8 +61,12 @@
 
 	async function refreshFollowed() {
 		if (!auth.user) return;
-		const follows = await pb.collection('follows').getFullList({ filter: `user="${auth.user.id}"` });
-		followed = await withMeta(follows.map((f) => f.channel));
+		const follows = await pb
+			.collection('follows')
+			.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
+		followed = await withMeta(
+			follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
+		);
 		lastRefreshedAt = Date.now();
 	}
 
@@ -73,6 +81,18 @@
 		};
 	});
 </script>
+
+{#snippet chips(labels: Label[])}
+	<div class="flex flex-wrap gap-1">
+		{#each labels as l (l.id)}
+			<span
+				class="rounded px-1.5 py-0.5 text-xs font-semibold"
+				style:background={l.color}
+				style:color={textOn(l.color)}>{l.name}</span
+			>
+		{/each}
+	</div>
+{/snippet}
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-page text-fg">
@@ -100,7 +120,7 @@
 
 			{#if liveFollowed.length}
 				<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-					{#each liveFollowed as { channel, thumbnail_url, title, game, viewers, started_at }}
+					{#each liveFollowed as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
 						<a
 							href="/{channel}"
 							class="group flex flex-col overflow-hidden rounded border-2 border-line bg-panel"
@@ -133,6 +153,7 @@
 										{formatViewers(viewers)}
 									</p>
 								{/if}
+								{#if labels.length}{@render chips(labels)}{/if}
 							</div>
 						</a>
 					{/each}
@@ -168,7 +189,7 @@
 						</div>
 					</div>
 					<div class="grid grid-cols-2 sm:grid-cols-5">
-						{#each sortedOfflineFollowed as { channel, thumbnail_url }}
+						{#each sortedOfflineFollowed as { channel, labels, thumbnail_url }}
 							<a
 								href="/{channel}"
 								class="flex items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
@@ -178,7 +199,10 @@
 								{:else}
 									<div class="h-9 w-9 rounded bg-skel"></div>
 								{/if}
-								<span class="font-semibold">{channel}</span>
+								<div class="min-w-0">
+									<span class="font-semibold">{channel}</span>
+									{#if labels.length}{@render chips(labels)}{/if}
+								</div>
 							</a>
 						{/each}
 					</div>
