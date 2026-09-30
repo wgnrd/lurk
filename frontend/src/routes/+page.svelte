@@ -3,10 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { formatViewers, formatUptime } from '$lib/format';
+	import { formatViewers, formatUptime, textOn } from '$lib/format';
 
+	type Label = { id: string; name: string; color: string };
 	type ChannelStatus = {
 		channel: string;
+		labels: Label[];
 		is_live: boolean;
 		thumbnail_url: string | null;
 		title: string | null;
@@ -27,6 +29,7 @@
 	let inputValue = $state('');
 	let followed = $state<ChannelStatus[]>([]);
 	let offlineSort = $state<'recent' | 'az'>('recent');
+	let groupByLabel = $state(false);
 	let now = $state(Date.now());
 	let lastRefreshedAt = $state(Date.now());
 
@@ -37,6 +40,21 @@
 			? [...offlineFollowed].sort((a, b) => a.channel.localeCompare(b.channel))
 			: offlineFollowed
 	);
+	/** Split channels into one group per label (a channel appears under each of its labels), unlabeled last. */
+	function groupsOf(channels: ChannelStatus[]): [Label | null, ChannelStatus[]][] {
+		if (!groupByLabel) return [[null, channels]];
+		const groups = new Map<string, [Label, ChannelStatus[]]>();
+		const unlabeled: ChannelStatus[] = [];
+		for (const c of channels) {
+			if (!c.labels.length) unlabeled.push(c);
+			for (const l of c.labels) {
+				if (!groups.has(l.id)) groups.set(l.id, [l, []]);
+				groups.get(l.id)![1].push(c);
+			}
+		}
+		const sorted = [...groups.values()].sort((a, b) => a[0].name.localeCompare(b[0].name));
+		return unlabeled.length ? [...sorted, [null, unlabeled]] : sorted;
+	}
 	let refreshedSecondsAgo = $derived(Math.max(0, Math.floor((now - lastRefreshedAt) / 1000)));
 
 	function watch() {
@@ -44,8 +62,10 @@
 		if (trimmed) goto(`/${trimmed}`);
 	}
 
-	async function withMeta(channels: string[]): Promise<ChannelStatus[]> {
-		const statuses = channels.map((channel) => ({ channel, ...EMPTY_STATUS }));
+	async function withMeta(
+		follows: { channel: string; labels: Label[] }[]
+	): Promise<ChannelStatus[]> {
+		const statuses = follows.map((f) => ({ ...f, ...EMPTY_STATUS }));
 		await Promise.all(
 			statuses.map(async (status) => {
 				const res = await fetch(`/meta/${status.channel}`);
@@ -57,8 +77,12 @@
 
 	async function refreshFollowed() {
 		if (!auth.user) return;
-		const follows = await pb.collection('follows').getFullList({ filter: `user="${auth.user.id}"` });
-		followed = await withMeta(follows.map((f) => f.channel));
+		const follows = await pb
+			.collection('follows')
+			.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
+		followed = await withMeta(
+			follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
+		);
 		lastRefreshedAt = Date.now();
 	}
 
@@ -73,6 +97,30 @@
 		};
 	});
 </script>
+
+{#snippet chips(labels: Label[])}
+	<div class="flex flex-wrap gap-1">
+		{#each labels as l (l.id)}
+			<span
+				class="rounded px-1.5 py-0.5 text-xs font-semibold"
+				style:background={l.color}
+				style:color={textOn(l.color)}>{l.name}</span
+			>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet groupHeading(label: Label | null)}
+	{#if groupByLabel}
+		<h3 class="mb-3 mt-6 flex items-center gap-2 text-lg font-black">
+			{#if label}
+				<span class="h-3 w-3 rounded-full" style:background={label.color}></span>{label.name}
+			{:else}
+				<span class="text-fg2">Unlabeled</span>
+			{/if}
+		</h3>
+	{/if}
+{/snippet}
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-page text-fg">
@@ -95,48 +143,58 @@
 					<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
 						>Local DVR</span
 					>
+					<button
+						onclick={() => (groupByLabel = !groupByLabel)}
+						class="border-l-2 border-line px-3 py-1.5 {groupByLabel
+							? 'bg-fg text-page'
+							: 'text-fg3 hover:text-fg2'}">Group by label</button
+					>
 				</div>
 			</div>
 
 			{#if liveFollowed.length}
-				<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-					{#each liveFollowed as { channel, thumbnail_url, title, game, viewers, started_at }}
-						<a
-							href="/{channel}"
-							class="group flex flex-col overflow-hidden rounded border-2 border-line bg-panel"
-						>
-							<div class="relative aspect-video w-full bg-skel">
-								{#if thumbnail_url}
-									<img src={thumbnail_url} alt="" class="h-full w-full object-cover" />
-								{/if}
-								<span
-									class="absolute left-2 top-2 rounded bg-accent px-1.5 py-0.5 text-xs font-bold uppercase text-page"
-									>Live</span
-								>
-								{#if started_at}
+				{#each groupsOf(liveFollowed) as [label, channels] (label?.id ?? '')}
+					{@render groupHeading(label)}
+					<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+						{#each channels as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
+							<a
+								href="/{channel}"
+								class="group flex flex-col overflow-hidden rounded border-2 border-line bg-panel"
+							>
+								<div class="relative aspect-video w-full bg-skel">
+									{#if thumbnail_url}
+										<img src={thumbnail_url} alt="" class="h-full w-full object-cover" />
+									{/if}
 									<span
-										class="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white"
-										>{formatUptime(started_at, now)}</span
+										class="absolute left-2 top-2 rounded bg-accent px-1.5 py-0.5 text-xs font-bold uppercase text-page"
+										>Live</span
 									>
-								{/if}
-							</div>
-							<div class="flex flex-col gap-1 p-3">
-								{#if title}
-									<p class="line-clamp-2 text-sm font-semibold">{title}</p>
-								{/if}
-								<p class="text-sm text-fg2">
-									{channel}{#if game}
-										&middot; {game}{/if}
-								</p>
-								{#if viewers !== null}
-									<p class="text-xs font-semibold text-accent">
-										{formatViewers(viewers)}
+									{#if started_at}
+										<span
+											class="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white"
+											>{formatUptime(started_at, now)}</span
+										>
+									{/if}
+								</div>
+								<div class="flex flex-col gap-1 p-3">
+									{#if title}
+										<p class="line-clamp-2 text-sm font-semibold">{title}</p>
+									{/if}
+									<p class="text-sm text-fg2">
+										{channel}{#if game}
+											&middot; {game}{/if}
 									</p>
-								{/if}
-							</div>
-						</a>
-					{/each}
-				</div>
+									{#if viewers !== null}
+										<p class="text-xs font-semibold text-accent">
+											{formatViewers(viewers)}
+										</p>
+									{/if}
+									{#if labels.length}{@render chips(labels)}{/if}
+								</div>
+							</a>
+						{/each}
+					</div>
+				{/each}
 			{/if}
 
 			{#if offlineFollowed.length}
@@ -167,21 +225,27 @@
 							>
 						</div>
 					</div>
-					<div class="grid grid-cols-2 sm:grid-cols-5">
-						{#each sortedOfflineFollowed as { channel, thumbnail_url }}
-							<a
-								href="/{channel}"
-								class="flex items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
-							>
-								{#if thumbnail_url}
-									<img src={thumbnail_url} alt="" class="h-9 w-9 rounded object-cover" />
-								{:else}
-									<div class="h-9 w-9 rounded bg-skel"></div>
-								{/if}
-								<span class="font-semibold">{channel}</span>
-							</a>
-						{/each}
-					</div>
+					{#each groupsOf(sortedOfflineFollowed) as [label, channels] (label?.id ?? '')}
+						{@render groupHeading(label)}
+						<div class="grid grid-cols-2 sm:grid-cols-5">
+							{#each channels as { channel, labels, thumbnail_url }}
+								<a
+									href="/{channel}"
+									class="flex items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
+								>
+									{#if thumbnail_url}
+										<img src={thumbnail_url} alt="" class="h-9 w-9 rounded object-cover" />
+									{:else}
+										<div class="h-9 w-9 rounded bg-skel"></div>
+									{/if}
+									<div class="min-w-0">
+										<span class="font-semibold">{channel}</span>
+										{#if labels.length}{@render chips(labels)}{/if}
+									</div>
+								</a>
+							{/each}
+						</div>
+					{/each}
 				</div>
 			{/if}
 		</main>

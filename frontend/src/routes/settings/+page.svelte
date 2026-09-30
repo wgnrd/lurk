@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
+	import { suggestedColors, nextColor } from '$lib/format';
 
 	// Actual per-channel quality names vary (e.g. "480p30" vs "480p60"); if a
 	// channel doesn't have the picked one, the player falls back to "best".
@@ -23,6 +24,34 @@
 
 	let initials = $derived((auth.user?.email ?? '??').split('@')[0].slice(0, 2).toUpperCase());
 	let name = $derived(auth.user?.email?.split('@')[0] ?? '');
+
+	type Label = { id: string; name: string; color: string };
+	let labels = $state<Label[]>([]);
+
+	$effect(() => {
+		if (auth.user)
+			pb.collection('labels')
+				.getFullList<Label>({ sort: 'name' })
+				.then((list) => (labels = list));
+	});
+
+	async function addLabel() {
+		if (!auth.user) return;
+		const label = await pb
+			.collection('labels')
+			.create<Label>({ user: auth.user.id, name: 'New label', color: nextColor(labels) });
+		labels.push(label);
+	}
+
+	async function updateLabel(label: Label) {
+		if (!label.name.trim()) return;
+		await pb.collection('labels').update(label.id, { name: label.name.trim(), color: label.color });
+	}
+
+	async function deleteLabel(label: Label) {
+		await pb.collection('labels').delete(label.id);
+		labels = labels.filter((l) => l.id !== label.id);
+	}
 
 	let toastTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -112,6 +141,67 @@
 						<option value="light">Light (Latte)</option>
 						<option value="dark">Dark (Mocha)</option>
 					</select>
+				</div>
+
+				<div class="flex items-start gap-6 px-8 py-6">
+					<div class="flex-1">
+						<p class="text-sm font-semibold">Channel labels</p>
+						<p class="mt-1 text-xs text-fg2">
+							Optional tags for followed channels. Assign or create them from a channel's page. Changes save
+							immediately.
+						</p>
+					</div>
+					<details class="group min-w-72">
+						<summary
+							class="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-fg2 hover:text-fg"
+						>
+							<span class="inline-block transition-transform group-open:rotate-90">&rsaquo;</span>
+							{labels.length} label{labels.length === 1 ? '' : 's'}
+							<span class="flex gap-1">
+								{#each labels as l (l.id)}
+									<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
+								{/each}
+							</span>
+						</summary>
+						<div class="mt-3 flex flex-col gap-2">
+							{#each labels as label (label.id)}
+								<div class="flex items-center gap-2">
+									<input
+										type="color"
+										list="suggested-colors"
+										bind:value={label.color}
+										onchange={() => updateLabel(label)}
+										aria-label="Label color"
+										class="h-9 w-9 shrink-0 cursor-pointer rounded border border-line2 bg-field"
+									/>
+									<input
+										bind:value={label.name}
+										onchange={() => updateLabel(label)}
+										maxlength="32"
+										aria-label="Label name"
+										class="min-w-0 flex-1 rounded border border-line2 bg-field px-3 py-2 text-sm outline-none focus:border-line"
+									/>
+									<button
+										type="button"
+										onclick={() => deleteLabel(label)}
+										class="px-2 text-sm text-fg3 hover:text-danger">Delete</button
+									>
+								</div>
+							{/each}
+							<button
+								type="button"
+								onclick={addLabel}
+								class="self-start rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+								>Add label</button
+							>
+						</div>
+						<!-- suggestions show inside the native color picker (Chromium; others ignore it) -->
+						<datalist id="suggested-colors">
+							{#each suggestedColors as c (c)}
+								<option value={c}></option>
+							{/each}
+						</datalist>
+					</details>
 				</div>
 			</div>
 		</form>
