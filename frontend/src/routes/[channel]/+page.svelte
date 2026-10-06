@@ -22,7 +22,8 @@
 
 	let meta = $state<Meta | null>(null);
 	let quality = $state('best');
-	let theater = $state(false);
+	// "theater" = chat collapsed; starts from the user's saved default
+	let theater = $state(!!auth.user?.chat_collapsed);
 	let followId = $state<string | null>(null);
 	let followLabels = $state<string[]>([]);
 	type Label = { id: string; name: string; color: string };
@@ -228,7 +229,7 @@
 				</div>
 			</div>
 			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-line md:h-auto md:w-96 md:border-l-2 md:border-t-0">
-				<Chat {channel} />
+				<Chat {channel} onhide={() => (theater = true)} />
 			</div>
 		</div>
 	</div>

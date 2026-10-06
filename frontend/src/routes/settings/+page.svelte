@@ -19,6 +19,7 @@
 
 	let defaultQuality = $state(auth.user?.default_quality || 'best');
 	let theme = $state(auth.user?.theme || 'auto');
+	let chatCollapsed = $state(!!auth.user?.chat_collapsed);
 	let saved = $state(false);
 	let error = $state('');
 
@@ -59,7 +60,11 @@
 		if (!auth.user) return;
 		clearTimeout(toastTimeout);
 		try {
-			await pb.collection('users').update(auth.user.id, { default_quality: defaultQuality, theme });
+			await pb.collection('users').update(auth.user.id, {
+				default_quality: defaultQuality,
+				theme,
+				chat_collapsed: chatCollapsed
+			});
 			saved = true;
 			error = '';
 		} catch {
@@ -141,6 +146,22 @@
 						<option value="light">Light (Latte)</option>
 						<option value="dark">Dark (Mocha)</option>
 					</select>
+				</div>
+
+				<div class="flex items-center gap-6 px-8 py-6">
+					<div class="flex-1">
+						<label for="chat_collapsed" class="text-sm font-semibold">Collapse chat by default</label>
+						<p class="mt-1 text-xs text-fg2">
+							Start channel pages with chat hidden; toggle it any time from the channel view.
+						</p>
+					</div>
+					<input
+						id="chat_collapsed"
+						type="checkbox"
+						bind:checked={chatCollapsed}
+						onchange={() => (saved = false)}
+						class="h-5 w-5"
+					/>
 				</div>
 
 				<div class="flex items-start gap-6 px-8 py-6">
