@@ -136,16 +136,9 @@
 					</span>
 				</h1>
 				<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
-					<span class="bg-fg px-3 py-1.5 text-page">Followed</span>
-					<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
-						>Categories</span
-					>
-					<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
-						>Local DVR</span
-					>
 					<button
 						onclick={() => (groupByLabel = !groupByLabel)}
-						class="border-l-2 border-line px-3 py-1.5 {groupByLabel
+						class="px-3 py-1.5 {groupByLabel
 							? 'bg-fg text-page'
 							: 'text-fg3 hover:text-fg2'}">Group by label</button
 					>
@@ -204,7 +197,6 @@
 							Offline
 							<span class="text-base font-normal text-fg2">
 								{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
-								&middot; last seen from local cache
 							</span>
 						</h2>
 						<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
@@ -219,9 +211,6 @@
 								class="border-l-2 border-line px-3 py-1.5 {offlineSort === 'az'
 									? 'bg-fg text-page'
 									: 'text-fg3 hover:text-fg2'}">A&ndash;Z</button
-							>
-							<span class="cursor-default border-l-2 border-line px-3 py-1.5 text-fg3"
-								>Has VODs</span
 							>
 						</div>
 					</div>
