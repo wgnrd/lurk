@@ -22,7 +22,8 @@
 
 	let meta = $state<Meta | null>(null);
 	let quality = $state('best');
-	let theater = $state(false);
+	// "theater" = chat collapsed; starts from the user's saved default
+	let theater = $state(!!auth.user?.chat_collapsed);
 	let followId = $state<string | null>(null);
 	let followLabels = $state<string[]>([]);
 	type Label = { id: string; name: string; color: string };
@@ -168,6 +169,11 @@
 							href="/multiview?channels={channel}"
 							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
 							>Multi-view</a
+						>
+						<button
+							onclick={() => (theater = !theater)}
+							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+							>{theater ? 'Show chat' : 'Hide chat'}</button
 						>
 						{#if followId}
 							<details class="relative" ontoggle={placeLabels}>
