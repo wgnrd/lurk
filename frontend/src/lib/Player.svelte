@@ -181,6 +181,18 @@
 			{/each}
 		</select>
 	{/if}
+		{#if theater}
+			<button
+				onclick={() => (theater = false)}
+				title="Show chat (t)"
+				aria-label="Show chat"
+				class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1"
+			>
+				<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect x="3" y="3" width="18" height="18" rx="2" /><path d="M15 3v18" />
+				</svg>
+			</button>
+		{/if}
 	</div>
 	{#if showHelp}
 		<div class="absolute inset-0 flex items-center justify-center bg-black/80 text-sm text-neutral-200" role="dialog">

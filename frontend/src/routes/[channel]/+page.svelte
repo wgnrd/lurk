@@ -170,11 +170,6 @@
 							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
 							>Multi-view</a
 						>
-						<button
-							onclick={() => (theater = !theater)}
-							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
-							>{theater ? 'Show chat' : 'Hide chat'}</button
-						>
 						{#if followId}
 							<details class="relative" ontoggle={placeLabels}>
 								<summary
@@ -234,7 +229,7 @@
 				</div>
 			</div>
 			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-line md:h-auto md:w-96 md:border-l-2 md:border-t-0">
-				<Chat {channel} />
+				<Chat {channel} onhide={() => (theater = true)} />
 			</div>
 		</div>
 	</div>

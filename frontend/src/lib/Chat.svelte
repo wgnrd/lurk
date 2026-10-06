@@ -3,11 +3,9 @@
 	import { loadThirdPartyEmotes, toParts, type EmoteMap } from './emotes';
 	import { connectChat, MAX_MESSAGES, type ChatMessage, type ChatConnection, type ChatStatus } from './chat';
 
-	let { channel }: { channel: string } = $props();
+	let { channel, onhide }: { channel: string; onhide: () => void } = $props();
 
 	let messages = $state<ChatMessage[]>([]);
-	let timestamps: number[] = [];
-	let msgRate = $state(0);
 	let scrollEl: HTMLDivElement;
 	let paused = $state(false);
 	let status = $state<ChatStatus>('connecting');
@@ -36,7 +34,6 @@
 				if (messages.length > MAX_MESSAGES) {
 					messages = messages.slice(messages.length - MAX_MESSAGES);
 				}
-				timestamps.push(Date.now());
 				if (!paused) {
 					await tick();
 					scrollEl?.scrollTo({ top: scrollEl.scrollHeight });
@@ -44,12 +41,6 @@
 			},
 			(newStatus) => (status = newStatus)
 		);
-		const rateInterval = setInterval(() => {
-			const cutoff = Date.now() - 5000;
-			timestamps = timestamps.filter((t) => t > cutoff);
-			msgRate = Math.round(timestamps.length / 5);
-		}, 1000);
-		return () => clearInterval(rateInterval);
 	});
 
 	onDestroy(() => {
@@ -79,7 +70,7 @@
 					{status === 'connecting' ? 'Connecting…' : 'Disconnected — reconnect'}
 				</button>
 			{:else}
-				{msgRate} msg/s
+				<button onclick={onhide} class="rounded bg-field px-2 py-0.5 hover:bg-skel2">Hide chat</button>
 			{/if}
 		</span>
 	</div>
