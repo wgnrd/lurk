@@ -21,8 +21,6 @@
 	>
 	<nav class="flex items-center gap-6 text-sm font-medium">
 		<a href="/" class="border-b-2 border-danger pb-4 -mb-4 pt-1">Home</a>
-		<span class="cursor-default pt-1 text-fg">Local library</span>
-		<span class="cursor-default pt-1 text-fg">Node</span>
 	</nav>
 	<form onsubmit={(e) => (e.preventDefault(), search())} class="ml-auto max-w-sm flex-1">
 		<input
