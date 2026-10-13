@@ -18,6 +18,11 @@ query StreamMetadata($channelLogin: String!) {
             createdAt
         }
         profileImageURL(width: 70)
+        displayName
+        description
+        offlineImageURL
+        followers { totalCount }
+        lastBroadcast { title startedAt game { name } }
     }
 }
 """
@@ -61,9 +66,15 @@ async def get_stream_metadata(channel: str) -> dict:
             "avatar_url": None,
             "started_at": None,
             "channel_not_found": True,
+            "display_name": None,
+            "description": None,
+            "offline_image_url": None,
+            "followers": None,
+            "last_broadcast": None,
         }
     else:
         stream = user.get("stream")
+        last = user.get("lastBroadcast") or {}
         result = {
             "is_live": stream is not None,
             "title": stream.get("title") if stream else None,
@@ -73,6 +84,18 @@ async def get_stream_metadata(channel: str) -> dict:
             "avatar_url": user.get("profileImageURL"),
             "started_at": stream.get("createdAt") if stream else None,
             "channel_not_found": False,
+            "display_name": user.get("displayName"),
+            "description": user.get("description") or None,
+            "offline_image_url": user.get("offlineImageURL") or None,
+            "followers": (user.get("followers") or {}).get("totalCount"),
+            # startedAt is null for channels that never streamed
+            "last_broadcast": {
+                "title": last.get("title"),
+                "game": (last.get("game") or {}).get("name"),
+                "started_at": last.get("startedAt"),
+            }
+            if last.get("startedAt")
+            else None,
         }
 
     _cache[channel] = (now, result)

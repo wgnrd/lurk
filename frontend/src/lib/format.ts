@@ -10,6 +10,23 @@ export function formatUptime(startedAt: string, now: number): string {
 	return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
+/** "3 hours ago", "2 days ago" — coarsest unit that is at least 1. */
+export function formatAgo(iso: string, now: number): string {
+	const seconds = (Date.parse(iso) - now) / 1000;
+	const units: [Intl.RelativeTimeFormatUnit, number][] = [
+		['year', 31536000],
+		['month', 2592000],
+		['day', 86400],
+		['hour', 3600],
+		['minute', 60]
+	];
+	const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+	for (const [unit, size] of units) {
+		if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+	}
+	return 'just now';
+}
+
 // Catppuccin Latte accents: saturated enough to read on both themes
 export const suggestedColors = [
 	'#d20f39',

@@ -4,6 +4,10 @@ export interface ChatMessage {
 	color: string;
 	text: string;
 	isMod: boolean;
+	/** `/me` message: rendered italic in the user's color */
+	isAction: boolean;
+	/** badge set names, e.g. ["broadcaster", "subscriber"] */
+	badges: string[];
 	roomId: string;
 	emotes: { id: string; start: number; end: number }[];
 }
@@ -29,9 +33,13 @@ export function parseIrcLine(line: string): ChatMessage | null {
 	const tags = parseTags(tagString);
 	const textIndex = rest.indexOf(' :');
 	if (textIndex === -1) return null;
-	const text = rest.slice(textIndex + 2);
+	let text = rest.slice(textIndex + 2);
+	// /me arrives as "\x01ACTION text\x01"; emote offsets are relative to the inner text
+	const action = text.match(/^\x01ACTION (.*?)\x01?$/s);
+	if (action) text = action[1];
 
-	const badges = tags['badges'] || '';
+	// format: "broadcaster/1,subscriber/12"
+	const badges = (tags['badges'] || '').split(',').filter(Boolean).map((b) => b.split('/')[0]);
 
 	return {
 		id: tags['id'] ?? `${Date.now()}-${Math.random()}`,
@@ -39,6 +47,8 @@ export function parseIrcLine(line: string): ChatMessage | null {
 		color: tags['color'] || DEFAULT_COLOR,
 		text,
 		isMod: badges.includes('moderator') || badges.includes('broadcaster'),
+		isAction: !!action,
+		badges,
 		roomId: tags['room-id'] ?? '',
 		emotes: parseEmotes(tags['emotes'])
 	};

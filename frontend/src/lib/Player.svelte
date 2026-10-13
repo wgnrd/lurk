@@ -35,14 +35,22 @@
 		});
 	}
 
+	// backs off 3s → 30s so an offline channel (e.g. a multiview tile) isn't hammered
+	let retryDelay = 3000;
+
 	function onVideoError() {
-		const err = video.error;
-		error = `Stream error ${err?.code ?? ''}: ${err?.message ?? 'unknown'}. Retrying…`;
-		retryTimeout = setTimeout(play, 3000);
+		error = `Stream unavailable — the channel may be offline. Retrying in ${retryDelay / 1000}s…`;
+		retryTimeout = setTimeout(play, retryDelay);
+		retryDelay = Math.min(retryDelay * 2, 30_000);
+	}
+
+	function onPlaying() {
+		retryDelay = 3000;
 	}
 
 	function onQualityChange() {
 		clearTimeout(retryTimeout);
+		retryDelay = 3000;
 		play();
 	}
 
@@ -122,10 +130,12 @@
 			video.replaceWith(o);
 			video = o;
 			video.addEventListener('error', onVideoError);
+			video.addEventListener('playing', onPlaying);
 			loadQualities();
 			return;
 		}
 		video.addEventListener('error', onVideoError);
+		video.addEventListener('playing', onPlaying);
 		loadQualities().then(() => {
 			const preferred = auth.user?.default_quality;
 			if (preferred && qualities.includes(preferred)) quality = preferred;
@@ -136,6 +146,7 @@
 	onDestroy(() => {
 		clearTimeout(retryTimeout);
 		video.removeEventListener('error', onVideoError);
+		video.removeEventListener('playing', onPlaying);
 		if (document.pictureInPictureElement === video) {
 			// keep the stream alive in the PiP window after leaving the page; tear down when it closes
 			const v = video;
