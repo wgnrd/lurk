@@ -12,15 +12,26 @@
 	let connection: ChatConnection | null = null;
 	let thirdParty = $state<EmoteMap>(new Map());
 	let emotesRequested = false;
-	let tab = $state<'all' | 'mentions' | 'mods'>('all');
+	let tab = $state<'all' | 'mods'>('all');
 
-	let visibleMessages = $derived(
-		tab === 'mentions'
-			? messages.filter((m) => m.text.includes('@'))
-			: tab === 'mods'
-				? messages.filter((m) => m.isMod)
-				: messages
-	);
+	let visibleMessages = $derived(tab === 'mods' ? messages.filter((m) => m.isMod) : messages);
+
+	// global badge images; channel-specific sub badges would need the channel's badge set
+	const BADGES: Record<string, string> = {
+		broadcaster: '5527c58c-fb7d-422d-b71b-f309dcb85cc1',
+		moderator: '3267646d-33f0-4b17-b3df-f923a41db1d0',
+		vip: 'b817aba4-fad8-49e2-b88a-7cc744dfa6ec',
+		subscriber: '5d9f2208-5dd8-11e7-8513-2ff4adfae661'
+	};
+
+	function scrollToLatest() {
+		scrollEl?.scrollTo({ top: scrollEl.scrollHeight });
+	}
+
+	// pause while the user is scrolled away from the bottom
+	function onScroll() {
+		paused = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight > 40;
+	}
 
 	onMount(() => {
 		connection = connectChat(
@@ -36,7 +47,7 @@
 				}
 				if (!paused) {
 					await tick();
-					scrollEl?.scrollTo({ top: scrollEl.scrollHeight });
+					scrollToLatest();
 				}
 			},
 			(newStatus) => (status = newStatus)
@@ -50,7 +61,11 @@
 
 {#snippet tabButton(value: typeof tab, label: string)}
 	<button
-		onclick={() => (tab = value)}
+		onclick={async () => {
+			tab = value;
+			await tick();
+			scrollToLatest();
+		}}
 		class="px-3 py-1.5 {tab === value
 			? 'border-b-2 border-danger font-semibold text-fg'
 			: 'text-fg2 hover:text-fg2'}">{label}</button
@@ -76,33 +91,52 @@
 	</div>
 	<div class="flex border-b-2 border-line text-sm">
 		{@render tabButton('all', 'All')}
-		{@render tabButton('mentions', 'Mentions')}
 		{@render tabButton('mods', 'Mods')}
 	</div>
-	<div
-		bind:this={scrollEl}
-		onmouseenter={() => (paused = true)}
-		onmouseleave={() => (paused = false)}
-		role="log"
-		class="flex-1 space-y-1 overflow-y-auto px-3 py-2 text-sm"
-	>
-		{#each visibleMessages as message (message.id)}
-			<div class="break-words">
-				<span style="color: {message.color}" class="font-semibold">{message.displayName}</span>
-				<span class="text-fg">:
-					{#each toParts(message, thirdParty) as part}
-						{#if 'emote' in part}
-							<img src={part.url} alt={part.emote} title={part.emote} class="mx-0.5 inline-block h-7 align-middle" />
-						{:else}{part.text}{/if}
-					{/each}</span>
-			</div>
-		{/each}
+	<div class="relative min-h-0 flex-1">
+		<div
+			bind:this={scrollEl}
+			onscroll={onScroll}
+			role="log"
+			class="h-full space-y-1 overflow-y-auto px-3 py-2 text-sm"
+		>
+			{#each visibleMessages as message (message.id)}
+				<div class="break-words">
+					{#each message.badges.filter((b) => b in BADGES) as b (b)}
+						<img
+							src="https://static-cdn.jtvnw.net/badges/v1/{BADGES[b]}/1"
+							alt={b}
+							title={b}
+							class="mr-1 inline-block h-[18px] w-[18px] align-middle"
+						/>
+					{/each}
+					<span style="color: {message.color}" class="font-semibold">{message.displayName}</span>
+					<span
+						class={message.isAction ? 'italic' : 'text-fg'}
+						style:color={message.isAction ? message.color : null}
+						>{message.isAction ? '' : ':'}
+						{#each toParts(message, thirdParty) as part}
+							{#if 'emote' in part}
+								<img src={part.url} alt={part.emote} title={part.emote} class="mx-0.5 inline-block h-7 align-middle" />
+							{:else}{part.text}{/if}
+						{/each}</span>
+				</div>
+			{/each}
+		</div>
+		{#if paused}
+			<button
+				onclick={scrollToLatest}
+				class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded bg-accent px-3 py-1 text-xs font-bold text-page shadow hover:opacity-90"
+			>
+				Jump to latest
+			</button>
+		{/if}
 	</div>
 	<div class="flex items-center justify-between border-t-2 border-line px-3 py-1.5 text-xs text-fg2">
 		<span class="flex items-center gap-1.5">
 			<span class="h-1.5 w-1.5 rounded-full bg-fg3"></span>
 			Read-only relay
 		</span>
-		<span>Auto-scroll {paused ? 'off' : 'on'}</span>
+		<span>Auto-scroll {paused ? 'paused' : 'on'}</span>
 	</div>
 </div>

@@ -3,7 +3,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { addWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
-	import { formatViewers, formatUptime, nextColor } from '$lib/format';
+	import { formatViewers, formatUptime, formatAgo, nextColor } from '$lib/format';
 	import Header from '$lib/Header.svelte';
 	import Chat from '$lib/Chat.svelte';
 	import Player from '$lib/Player.svelte';
@@ -16,11 +16,24 @@
 		avatar_url: string | null;
 		started_at: string | null;
 		channel_not_found: boolean;
+		display_name: string | null;
+		description: string | null;
+		offline_image_url: string | null;
+		followers: number | null;
+		last_broadcast: { title: string | null; game: string | null; started_at: string } | null;
 	}
 
 	let channel = $derived(page.params.channel.toLowerCase());
 
 	let meta = $state<Meta | null>(null);
+	let offline = $derived(!!meta && !meta.is_live);
+
+	// set via effect (not <svelte:head>) so leaving the page restores the default title
+	$effect(() => {
+		const name = meta?.display_name ?? channel;
+		document.title = meta?.title ? `${name} – ${meta.title}` : `${name} · streamwatch`;
+		return () => (document.title = 'streamwatch');
+	});
 	let quality = $state('best');
 	// "theater" = chat collapsed; starts from the user's saved default
 	let theater = $state(!!auth.user?.chat_collapsed);
@@ -128,7 +141,50 @@
 		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 				<div class="relative min-h-[40vh] flex-1 border-2 border-line bg-black md:min-h-0">
-					<Player {channel} bind:quality bind:theater />
+					{#if offline && meta}
+						<div class="absolute inset-0 overflow-y-auto">
+							{#if meta.offline_image_url}
+								<img src={meta.offline_image_url} alt="" class="absolute inset-0 h-full w-full object-cover opacity-30" />
+							{/if}
+							<div class="relative flex min-h-full flex-col items-center justify-center gap-3 p-6 text-center text-white">
+								{#if meta.avatar_url}
+									<img src={meta.avatar_url} alt="" class="h-20 w-20 rounded-full border-2 border-white/20" />
+								{/if}
+								<div>
+									<p class="text-2xl font-bold">{meta.display_name ?? channel}</p>
+									<p class="text-sm text-neutral-300">
+										{meta.channel_not_found ? 'Channel not found' : 'Offline'}{#if meta.followers != null}
+											{' '}&middot; {formatViewers(meta.followers)} followers{/if}
+									</p>
+								</div>
+								{#if meta.description}
+									<p class="max-w-lg text-sm text-neutral-200">{meta.description}</p>
+								{/if}
+								{#if meta.last_broadcast}
+									<div class="max-w-lg rounded bg-black/60 px-4 py-3 text-sm">
+										<p class="text-xs uppercase text-neutral-400">
+											Last stream &middot; {formatAgo(meta.last_broadcast.started_at, now)}
+										</p>
+										{#if meta.last_broadcast.title}
+											<p class="font-semibold">{meta.last_broadcast.title}</p>
+										{/if}
+										{#if meta.last_broadcast.game}
+											<p class="text-neutral-300">{meta.last_broadcast.game}</p>
+										{/if}
+									</div>
+								{/if}
+								{#if theater}
+									<button
+										onclick={() => (theater = false)}
+										class="rounded border border-neutral-700 bg-neutral-900/80 px-3 py-1 text-xs"
+										>Show chat</button
+									>
+								{/if}
+							</div>
+						</div>
+					{:else}
+						<Player {channel} bind:quality bind:theater />
+					{/if}
 					{#if meta?.is_live}
 						<div class="pointer-events-none absolute left-3 top-3 flex gap-2">
 							<span class="rounded bg-accent px-2 py-1 text-xs font-bold uppercase text-page"
@@ -151,7 +207,7 @@
 							<img src={meta.avatar_url} alt="" class="h-10 w-10 shrink-0 rounded-full" />
 						{/if}
 						<div class="min-w-0">
-							<p class="truncate font-bold">{meta?.title ?? channel}</p>
+							<p class="truncate font-bold">{meta?.title ?? meta?.display_name ?? channel}</p>
 							<p class="truncate text-sm text-fg2">
 								{channel}{#if meta?.game}
 									&middot; {meta.game}{/if}
