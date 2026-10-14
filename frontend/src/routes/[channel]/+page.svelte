@@ -3,7 +3,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { addWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
-	import { formatViewers, formatUptime, formatAgo, nextColor } from '$lib/format';
+	import { formatViewers, formatUptime, formatAgo, nextColor, requestNotificationPermission } from '$lib/format';
 	import Header from '$lib/Header.svelte';
 	import Chat from '$lib/Chat.svelte';
 	import Player from '$lib/Player.svelte';
@@ -120,6 +120,7 @@
 		} else {
 			const record = await pb.collection('follows').create({ user: auth.user.id, channel });
 			followId = record.id;
+			if (auth.user.live_notifications) requestNotificationPermission();
 		}
 	}
 
