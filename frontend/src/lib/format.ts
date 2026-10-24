@@ -51,3 +51,9 @@ export function textOn(hex: string): string {
 	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 	return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#000' : '#fff';
 }
+
+/** Asks for notification permission; must be called from a user gesture. No-op if already decided. */
+export function requestNotificationPermission() {
+	if (typeof Notification !== 'undefined' && Notification.permission === 'default')
+		Notification.requestPermission();
+}

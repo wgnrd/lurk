@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { suggestedColors, nextColor } from '$lib/format';
+	import { suggestedColors, nextColor, requestNotificationPermission } from '$lib/format';
 
 	// Actual per-channel quality names vary (e.g. "480p30" vs "480p60"); if a
 	// channel doesn't have the picked one, the player falls back to "best".
@@ -20,6 +20,7 @@
 	let defaultQuality = $state(auth.user?.default_quality || 'best');
 	let theme = $state(auth.user?.theme || 'auto');
 	let chatCollapsed = $state(!!auth.user?.chat_collapsed);
+	let liveNotifications = $state(!!auth.user?.live_notifications);
 	let saved = $state(false);
 	let error = $state('');
 
@@ -63,7 +64,8 @@
 			await pb.collection('users').update(auth.user.id, {
 				default_quality: defaultQuality,
 				theme,
-				chat_collapsed: chatCollapsed
+				chat_collapsed: chatCollapsed,
+				live_notifications: liveNotifications
 			});
 			saved = true;
 			error = '';
@@ -160,6 +162,28 @@
 						type="checkbox"
 						bind:checked={chatCollapsed}
 						onchange={() => (saved = false)}
+						class="h-5 w-5"
+					/>
+				</div>
+
+				<div class="flex items-center gap-6 px-8 py-6">
+					<div class="flex-1">
+						<label for="live_notifications" class="text-sm font-semibold">Live notifications</label>
+						<p class="mt-1 text-xs text-fg2">
+							Browser notification when a followed channel goes live. Only while the home page is open.
+							{#if typeof Notification !== 'undefined' && Notification.permission === 'denied'}
+								Notifications are blocked in your browser settings.
+							{/if}
+						</p>
+					</div>
+					<input
+						id="live_notifications"
+						type="checkbox"
+						bind:checked={liveNotifications}
+						onchange={() => {
+							saved = false;
+							if (liveNotifications) requestNotificationPermission();
+						}}
 						class="h-5 w-5"
 					/>
 				</div>

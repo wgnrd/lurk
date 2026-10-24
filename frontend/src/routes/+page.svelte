@@ -80,9 +80,26 @@
 		const follows = await pb
 			.collection('follows')
 			.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
-		followed = await withMeta(
+		const next = await withMeta(
 			follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
 		);
+		// skip the first load (empty `followed`) so already-live channels don't all notify
+		if (
+			followed.length &&
+			auth.user?.live_notifications &&
+			typeof Notification !== 'undefined' &&
+			Notification.permission === 'granted'
+		) {
+			const wasLive = new Set(followed.filter((c) => c.is_live).map((c) => c.channel));
+			for (const c of next.filter((c) => c.is_live && !wasLive.has(c.channel))) {
+				const n = new Notification(`${c.channel} is live`, {
+					body: [c.title, c.game].filter(Boolean).join(' · '),
+					icon: c.thumbnail_url ?? undefined
+				});
+				n.onclick = () => (window.focus(), goto(`/${c.channel}`));
+			}
+		}
+		followed = next;
 		lastRefreshedAt = Date.now();
 	}
 
