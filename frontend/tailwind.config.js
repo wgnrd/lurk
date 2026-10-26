@@ -3,6 +3,10 @@ export default {
 	content: ['./src/**/*.{html,js,svelte,ts}'],
 	theme: {
 		extend: {
+			// side-by-side layouts only when the viewport is wide and landscape enough
+			screens: {
+				wide: { raw: '(min-width: 768px) and (min-aspect-ratio: 4/3)' }
+			},
 			colors: {
 				twitch: '#9146FF',
 				page: 'var(--page)',

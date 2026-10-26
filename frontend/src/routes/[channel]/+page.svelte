@@ -137,11 +137,12 @@
 </script>
 
 {#key channel}
-	<div class="flex h-screen flex-col bg-page text-fg">
+	<div class="flex h-dvh flex-col bg-page text-fg">
 		<Header />
-		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
-			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<div class="relative min-h-[40vh] flex-1 border-2 border-line bg-black md:min-h-0">
+		<div class="flex min-h-0 flex-1 flex-col wide:flex-row">
+			<!-- stacked: video keeps 16:9 at full width, chat takes the rest (or video grows when chat is hidden) -->
+			<div class="flex min-w-0 flex-col wide:min-h-0 wide:flex-1 {theater ? 'min-h-0 flex-1' : ''}">
+				<div class="relative aspect-video border-2 border-line bg-black wide:aspect-auto wide:flex-1 {theater ? 'flex-1' : ''}">
 					{#if offline && meta}
 						<div class="absolute inset-0 overflow-y-auto">
 							{#if meta.offline_image_url}
@@ -285,7 +286,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="h-[40vh] w-full border-t-2 {theater ? 'hidden' : ''} border-line md:h-auto md:w-96 md:border-l-2 md:border-t-0">
+			<div class="min-h-0 w-full flex-1 border-t-2 {theater ? 'hidden' : ''} border-line wide:w-96 wide:flex-none wide:border-l-2 wide:border-t-0">
 				<Chat {channel} onhide={() => (theater = true)} />
 			</div>
 		</div>
