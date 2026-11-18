@@ -142,7 +142,7 @@
 		<div class="flex min-h-0 flex-1 flex-col wide:flex-row">
 			<!-- stacked: video keeps 16:9 at full width, chat takes the rest (or video grows when chat is hidden) -->
 			<div class="flex min-w-0 flex-col wide:min-h-0 wide:flex-1 {theater ? 'min-h-0 flex-1' : ''}">
-				<div class="relative aspect-video border-2 border-line bg-black wide:aspect-auto wide:flex-1 {theater ? 'flex-1' : ''}">
+				<div class="relative aspect-video border border-line2 bg-black wide:aspect-auto wide:flex-1 {theater ? 'flex-1' : ''}">
 					{#if offline && meta}
 						<div class="absolute inset-0 overflow-y-auto">
 							{#if meta.offline_image_url}
@@ -202,7 +202,7 @@
 					{/if}
 				</div>
 				<div
-					class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line bg-panel px-4 py-3"
+					class="flex flex-wrap items-center justify-between gap-3 bg-panel px-4 py-3"
 				>
 					<div class="flex min-w-0 items-center gap-3">
 						{#if meta?.avatar_url}
@@ -225,13 +225,13 @@
 					<div class="flex shrink-0 items-center gap-2">
 						<a
 							href="/multiview?channels={channel}"
-							class="rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+							class="rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
 							>Multi-view</a
 						>
 						{#if followId}
 							<details class="relative" ontoggle={placeLabels}>
 								<summary
-									class="flex cursor-pointer list-none items-center gap-1.5 rounded border-2 border-line px-3 py-1.5 text-sm font-medium text-fg2 hover:bg-field"
+									class="flex cursor-pointer list-none items-center gap-1.5 rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
 								>
 									{#each allLabels.filter((l) => followLabels.includes(l.id)) as l (l.id)}
 										<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
@@ -277,7 +277,7 @@
 							<button
 								onclick={toggleFollow}
 								class="rounded px-3 py-1.5 text-sm font-bold {followId
-									? 'border-2 border-line text-fg2 hover:bg-field'
+									? 'border border-line2 text-fg2 hover:bg-field'
 									: 'bg-accent text-page hover:opacity-90'}"
 							>
 								{followId ? 'Following' : 'Follow'}
@@ -286,7 +286,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="min-h-0 w-full flex-1 border-t-2 {theater ? 'hidden' : ''} border-line wide:w-96 wide:flex-none wide:border-l-2 wide:border-t-0">
+			<div class="min-h-0 w-full flex-1 border-t {theater ? 'hidden' : ''} border-line2 wide:w-96 wide:flex-none wide:border-l wide:border-t-0">
 				<Chat {channel} onhide={() => (theater = true)} />
 			</div>
 		</div>

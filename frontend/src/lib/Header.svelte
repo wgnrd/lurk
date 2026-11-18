@@ -15,7 +15,7 @@
 	}
 </script>
 
-<header class="flex items-center gap-4 border-b-2 border-line bg-panel px-4 py-3 sm:gap-8 sm:px-8 sm:py-4">
+<header class="flex items-center gap-4 bg-panel px-4 py-3 sm:gap-8 sm:px-8 sm:py-4">
 	<a href="/" class="text-xl font-black tracking-tight lowercase"
 		>streamwatch<span class="text-accent">.</span></a
 	>
@@ -46,6 +46,6 @@
 			</div>
 		</details>
 	{:else}
-		<a href="/login" class="shrink-0 text-sm font-semibold hover:text-accent">Log in</a>
+		<a href="/login" class="-my-3 shrink-0 py-3 text-sm font-semibold hover:text-accent">Log in</a>
 	{/if}
 </header>
