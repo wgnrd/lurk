@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, onMount, tick } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/pocketbase.svelte';
 
@@ -22,17 +22,12 @@
 	let video: HTMLVideoElement;
 	let container: HTMLDivElement;
 	let showHelp = $state(false);
-	let closeBtn = $state<HTMLButtonElement>();
-	let prevFocus: HTMLElement | null = null;
-	// move focus into the help dialog, hand it back on close
+	let dlg = $state<HTMLDialogElement>();
+	// native modal <dialog>: focus trap, inert page, Esc, focus return
 	$effect(() => {
-		if (showHelp) {
-			prevFocus = document.activeElement as HTMLElement;
-			tick().then(() => closeBtn?.focus());
-		} else {
-			prevFocus?.focus();
-			prevFocus = null;
-		}
+		if (!dlg) return;
+		if (showHelp && !dlg.open) dlg.showModal();
+		else if (!showHelp && dlg.open) dlg.close();
 	});
 	let error = $state(false);
 	let loading = $state(true);
@@ -117,8 +112,8 @@
 		const t = e.target as HTMLElement;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		if (t.closest('input, select, textarea, [contenteditable]')) return;
-			// Space must still activate a focused button, link or disclosure
-			if (e.key === ' ' && t.closest('button, a, summary, [role=button]')) return;
+		// Space must still activate a focused button, link or disclosure
+		if (e.key === ' ' && t.closest('button, a, summary, [role=button]')) return;
 		const key = e.key.toLowerCase();
 		const actions: Record<string, () => void> = {
 			' ': () => (video.paused ? video.play() : video.pause()),
@@ -170,7 +165,7 @@
 		}
 		video.addEventListener('error', onVideoError);
 		video.addEventListener('playing', onPlaying);
-			video.addEventListener('loadeddata', onPlaying);
+		video.addEventListener('loadeddata', onPlaying);
 		loadQualities().then(() => {
 			const preferred = auth.user?.default_quality;
 			if (preferred && qualities.includes(preferred)) quality = preferred;
@@ -183,7 +178,7 @@
 		clearInterval(ticker);
 		video.removeEventListener('error', onVideoError);
 		video.removeEventListener('playing', onPlaying);
-			video.removeEventListener('loadeddata', onPlaying);
+		video.removeEventListener('loadeddata', onPlaying);
 		if (document.pictureInPictureElement === video) {
 			// keep the stream alive in the PiP window after leaving the page; tear down when it closes
 			const v = video;
@@ -248,17 +243,21 @@
 			</button>
 		{/if}
 	</div>
-	{#if showHelp}
-		<div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 text-sm text-neutral-200" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
-			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-				{#each SHORTCUTS as [k, d] (k)}
-					<dt class="font-mono text-fg3">{k}</dt>
-					<dd>{d}</dd>
-				{/each}
-			</dl>
-			<button bind:this={closeBtn} onclick={() => (showHelp = false)} onkeydown={(e) => e.key === 'Tab' && e.preventDefault()} class="rounded border border-neutral-600 px-4 py-2">Close</button>
-		</div>
-	{/if}
+	<dialog
+		bind:this={dlg}
+		onclose={() => (showHelp = false)}
+		onclick={(e) => e.target === dlg && dlg?.close()}
+		aria-label="Keyboard shortcuts"
+		class="m-0 h-full max-h-none w-full max-w-none flex-col items-center justify-center gap-4 bg-transparent text-sm text-neutral-200 backdrop:bg-black/80 open:flex"
+	>
+		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+			{#each SHORTCUTS as [k, d] (k)}
+				<dt class="font-mono text-fg3">{k}</dt>
+				<dd>{d}</dd>
+			{/each}
+		</dl>
+		<button autofocus onclick={() => dlg?.close()} class="rounded border border-neutral-600 px-4 py-2">Close</button>
+	</dialog>
 	{#if error}
 		<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-sm text-neutral-300">
 			<p class="text-base font-semibold text-neutral-100">Can't reach the stream</p>

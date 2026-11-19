@@ -20,7 +20,7 @@
 	function loadEmotes() {
 		if (!thirdPartyOn || emotesRequested || !roomId) return;
 		emotesRequested = true;
-		loadThirdPartyEmotes(roomId).then((m) => (thirdParty = m));
+		loadThirdPartyEmotes(roomId).then((m) => thirdPartyOn && (thirdParty = m));
 	}
 
 	function toggleThirdParty() {
@@ -30,8 +30,6 @@
 		else { thirdParty = new Map(); emotesRequested = false; }
 	}
 
-	// keep Twitch's raw username colours readable on both themes (lightness limits live in app.css)
-	const readable = (c: string) => `oklch(from ${c} clamp(var(--name-lmin), l, var(--name-lmax)) c h)`;
 	let tab = $state<'all' | 'mods'>('all');
 
 	let visibleMessages = $derived(tab === 'mods' ? messages.filter((m) => m.isMod) : messages);
@@ -130,10 +128,10 @@
 							class="mr-1 inline-block h-[18px] w-[18px] align-middle"
 						/>
 					{/each}
-					<span style="color: {message.color}; color: {readable(message.color)}" class="font-semibold">{message.displayName}</span>
+					<span style:--c={message.color} class="uname font-semibold">{message.displayName}</span>
 					<span
-						class={message.isAction ? 'italic' : 'text-fg'}
-						style:color={message.isAction ? readable(message.color) : null}
+						class={message.isAction ? 'uname italic' : 'text-fg'}
+						style:--c={message.isAction ? message.color : null}
 						>{message.isAction ? '' : ':'}
 						{#each toParts(message, thirdParty) as part}
 							{#if 'emote' in part}

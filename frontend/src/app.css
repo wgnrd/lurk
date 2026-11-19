@@ -75,3 +75,9 @@ video::-webkit-media-controls-current-time-display,
 video::-webkit-media-controls-time-remaining-display {
 	display: none;
 }
+
+/* Twitch username colours, clamped for contrast; @supports keeps the raw colour where relative colour syntax is missing */
+.uname { color: var(--c); }
+@supports (color: oklch(from red l c h)) {
+	.uname { color: oklch(from var(--c) clamp(var(--name-lmin), l, var(--name-lmax)) c h); }
+}

@@ -150,7 +150,7 @@
 							{/if}
 							<div class="relative flex min-h-full flex-col items-center justify-center gap-3 p-6 text-center text-white">
 								{#if meta.avatar_url}
-									<img src={meta.avatar_url} alt="" class="h-20 w-20 rounded-full border-2 border-white/20" />
+									<img src={meta.avatar_url} alt="" class="h-20 w-20 rounded-full border border-white/20" />
 								{/if}
 								<div>
 									<p class="text-2xl font-bold">{meta.display_name ?? channel}</p>
@@ -164,7 +164,7 @@
 								{/if}
 								{#if meta.last_broadcast}
 									<div class="max-w-lg rounded bg-black/60 px-4 py-3 text-sm">
-										<p class="text-xs uppercase text-neutral-400">
+										<p class="text-xs text-neutral-400">
 											Last stream &middot; {formatAgo(meta.last_broadcast.started_at, now)}
 										</p>
 										{#if meta.last_broadcast.title}
@@ -178,7 +178,7 @@
 								{#if theater}
 									<button
 										onclick={() => (theater = false)}
-										class="rounded border border-neutral-700 bg-neutral-900/80 px-3 py-1 text-xs"
+										class="rounded border border-neutral-700 bg-neutral-900/80 px-3 py-2.5 text-xs wide:py-1"
 										>Show chat</button
 									>
 								{/if}
@@ -276,7 +276,7 @@
 						{#if auth.isValid}
 							<button
 								onclick={toggleFollow}
-								class="rounded px-3 py-1.5 text-sm font-bold {followId
+								class="rounded px-3 py-2.5 text-sm font-bold {followId
 									? 'border border-line2 text-fg2 hover:bg-field'
 									: 'bg-accent text-page hover:opacity-90'}"
 							>
