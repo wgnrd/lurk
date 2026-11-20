@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { loadThirdPartyEmotes, toParts, type EmoteMap } from './emotes';
+	import { auth } from './pocketbase.svelte';
 	import { connectChat, MAX_MESSAGES, type ChatMessage, type ChatConnection, type ChatStatus } from './chat';
 
 	let { channel, onhide }: { channel: string; onhide: () => void } = $props();
@@ -11,24 +12,20 @@
 	let status = $state<ChatStatus>('connecting');
 	let connection: ChatConnection | null = null;
 	let thirdParty = $state<EmoteMap>(new Map());
-	let roomId = '';
-	// third-party emote hosts (7TV/BTTV/FFZ) see the viewer's IP and channel, so they are opt-in
-	let thirdPartyOn = $state(false);
-	try { thirdPartyOn = localStorage.getItem('thirdPartyEmotes') === '1'; } catch {}
-	let emotesRequested = false;
+	let roomId = $state('');
+	// third-party emote hosts (7TV/BTTV/FFZ) see the viewer's IP and channel, so they are
+	// opt-in per account (Settings); logged-out viewers never load them
+	let thirdPartyOn = $derived(!!auth.user?.third_party_emotes);
 
-	function loadEmotes() {
-		if (!thirdPartyOn || emotesRequested || !roomId) return;
-		emotesRequested = true;
-		loadThirdPartyEmotes(roomId).then((m) => thirdPartyOn && (thirdParty = m));
-	}
-
-	function toggleThirdParty() {
-		thirdPartyOn = !thirdPartyOn;
-		try { localStorage.setItem('thirdPartyEmotes', thirdPartyOn ? '1' : '0'); } catch {}
-		if (thirdPartyOn) loadEmotes();
-		else { thirdParty = new Map(); emotesRequested = false; }
-	}
+	$effect(() => {
+		if (!thirdPartyOn || !roomId) {
+			thirdParty = new Map();
+			return;
+		}
+		let cancelled = false;
+		loadThirdPartyEmotes(roomId).then((m) => !cancelled && (thirdParty = m));
+		return () => (cancelled = true);
+	});
 
 	let tab = $state<'all' | 'mods'>('all');
 
@@ -55,10 +52,7 @@
 		connection = connectChat(
 			channel,
 			async (message) => {
-				if (!roomId && message.roomId) {
-					roomId = message.roomId;
-					loadEmotes();
-				}
+				if (!roomId && message.roomId) roomId = message.roomId;
 				messages.push(message);
 				if (messages.length > MAX_MESSAGES) {
 					messages = messages.slice(messages.length - MAX_MESSAGES);
@@ -150,16 +144,7 @@
 			</button>
 		{/if}
 	</div>
-	<div class="flex items-center justify-between px-3 py-2 text-xs text-fg2">
-		<button
-			onclick={toggleThirdParty}
-			aria-pressed={thirdPartyOn}
-			title="7TV, BTTV and FFZ emotes load straight from their servers, which can see your IP and the channel you watch"
-			class="flex items-center gap-1.5 rounded py-1 hover:text-fg"
-		>
-			<span class="h-1.5 w-1.5 rounded-full {thirdPartyOn ? 'bg-accent' : 'bg-fg3'}"></span>
-			7TV · BTTV · FFZ emotes: {thirdPartyOn ? 'on' : 'off'}
-		</button>
+	<div class="flex items-center justify-end px-3 py-2 text-xs text-fg2">
 		<span>Auto-scroll {paused ? 'paused' : 'on'}</span>
 	</div>
 </div>
