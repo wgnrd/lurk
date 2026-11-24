@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { onDestroy, onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { addWatched } from '$lib/watched';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import { formatViewers, formatUptime, formatAgo, nextColor, requestNotificationPermission } from '$lib/format';
@@ -23,7 +23,7 @@
 		last_broadcast: { title: string | null; game: string | null; started_at: string } | null;
 	}
 
-	let channel = $derived(page.params.channel.toLowerCase());
+	let channel = $derived((page.params.channel ?? '').toLowerCase());
 
 	let meta = $state<Meta | null>(null);
 	let offline = $derived(!!meta && !meta.is_live);
@@ -38,6 +38,8 @@
 	// "theater" = chat collapsed; starts from the user's saved default
 	let theater = $state(!!auth.user?.chat_collapsed);
 	let followId = $state<string | null>(null);
+	let followBusy = $state(false);
+	let followError = $state('');
 	let followLabels = $state<string[]>([]);
 	type Label = { id: string; name: string; color: string };
 	let allLabels = $state<Label[]>([]);
@@ -62,14 +64,20 @@
 		});
 	}
 	let now = $state(Date.now());
-	let metaInterval: ReturnType<typeof setInterval>;
 
 	async function refreshMeta() {
-		const res = await fetch(`/meta/${channel}`);
-		if (res.ok) meta = await res.json();
+		const c = channel;
+		try {
+			const res = await fetch(`/meta/${c}`);
+			// a slow answer for the previous channel must not land on this one
+			if (res.ok && c === channel) meta = await res.json();
+		} catch {
+			// keep the last known meta; the next poll tries again
+		}
 	}
 
 	async function loadFollowState() {
+		const c = channel;
 		if (!auth.isValid || !auth.user) {
 			followId = null;
 			return;
@@ -77,28 +85,48 @@
 		try {
 			const record = await pb
 				.collection('follows')
-				.getFirstListItem(`user="${auth.user.id}" && channel="${channel}"`);
+				.getFirstListItem(`user="${auth.user.id}" && channel="${c}"`);
+			if (c !== channel) return;
 			followId = record.id;
 			followLabels = record.labels ?? [];
 		} catch {
-			followId = null;
+			if (c === channel) followId = null;
 		}
-		allLabels = await pb.collection('labels').getFullList<Label>({ sort: 'name' });
+		try {
+			allLabels = await pb.collection('labels').getFullList<Label>({ sort: 'name' });
+		} catch {
+			// the menu just shows no labels; creating one still works
+		}
 	}
 
 	async function toggleLabel(id: string) {
 		if (!followId) return;
+		const before = followLabels;
+		followError = '';
 		followLabels = followLabels.includes(id)
 			? followLabels.filter((l) => l !== id)
 			: [...followLabels, id];
-		await pb.collection('follows').update(followId, { labels: followLabels });
+		try {
+			await pb.collection('follows').update(followId, { labels: followLabels });
+		} catch {
+			followLabels = before;
+			followError = "Couldn't save labels. Try again.";
+		}
 	}
 
 	async function createLabel() {
 		if (!auth.user || !canCreateLabel) return;
-		const label = await pb
-			.collection('labels')
-			.create<Label>({ user: auth.user.id, name: labelQuery.trim(), color: nextColor(allLabels) });
+		const name = labelQuery.trim();
+		followError = '';
+		let label: Label;
+		try {
+			label = await pb
+				.collection('labels')
+				.create<Label>({ user: auth.user.id, name, color: nextColor(allLabels) });
+		} catch {
+			followError = `Couldn't create “${name}”. Try again.`;
+			return;
+		}
 		allLabels = [...allLabels, label].sort((a, b) => a.name.localeCompare(b.name));
 		labelQuery = '';
 		await toggleLabel(label.id);
@@ -112,34 +140,56 @@
 	}
 
 	async function toggleFollow() {
-		if (!auth.isValid || !auth.user) return;
-		if (followId) {
-			await pb.collection('follows').delete(followId);
-			followId = null;
-			followLabels = [];
-		} else {
-			const record = await pb.collection('follows').create({ user: auth.user.id, channel });
-			followId = record.id;
-			if (auth.user.live_notifications) requestNotificationPermission();
+		// busy guard: a double click used to create two follow records
+		if (!auth.isValid || !auth.user || followBusy) return;
+		followBusy = true;
+		followError = '';
+		const unfollowing = !!followId;
+		try {
+			if (followId) {
+				await pb.collection('follows').delete(followId);
+				followId = null;
+				followLabels = [];
+			} else {
+				const record = await pb.collection('follows').create({ user: auth.user.id, channel });
+				followId = record.id;
+				if (auth.user.live_notifications) requestNotificationPermission();
+			}
+		} catch {
+			followError = `Couldn't ${unfollowing ? 'unfollow' : 'follow'} ${channel}. Try again.`;
+		} finally {
+			followBusy = false;
 		}
 	}
 
-	onMount(() => {
-		addWatched(channel);
-		refreshMeta();
-		loadFollowState();
-		metaInterval = setInterval(refreshMeta, 60_000);
+	// per channel, not onMount: SvelteKit reuses this component from /a to /b, so onMount ran only for the first channel
+	$effect(() => {
+		const c = channel;
+		untrack(() => {
+			meta = null;
+			followId = null;
+			followLabels = [];
+			followError = '';
+			labelQuery = '';
+			quality = 'best';
+			addWatched(c);
+			refreshMeta();
+			loadFollowState();
+		});
+		const poll = setInterval(refreshMeta, 60_000);
+		return () => clearInterval(poll);
+	});
+
+	$effect(() => {
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		return () => clearInterval(tick);
 	});
-
-	onDestroy(() => clearInterval(metaInterval));
 </script>
 
 {#key channel}
 	<div class="flex h-dvh flex-col bg-page text-fg">
 		<Header />
-		<div class="flex min-h-0 flex-1 flex-col wide:flex-row">
+		<main class="flex min-h-0 flex-1 flex-col wide:flex-row">
 			<!-- stacked: video keeps 16:9 at full width, chat takes the rest (or video grows when chat is hidden) -->
 			<div class="flex min-w-0 flex-col wide:min-h-0 wide:flex-1 {theater ? 'min-h-0 flex-1' : ''}">
 				<div class="relative aspect-video border border-line2 bg-black wide:aspect-auto wide:flex-1 {theater ? 'flex-1' : ''}">
@@ -178,7 +228,7 @@
 								{#if theater}
 									<button
 										onclick={() => (theater = false)}
-										class="rounded border border-neutral-700 bg-neutral-900/80 px-3 py-2.5 text-xs wide:py-1"
+										class="min-h-11 rounded border border-neutral-700 bg-neutral-900/80 px-3 py-2.5 text-xs wide:min-h-0 wide:py-1"
 										>Show chat</button
 									>
 								{/if}
@@ -197,7 +247,8 @@
 									>{formatUptime(meta.started_at, now)}</span
 								>
 							{/if}
-							<span class="rounded bg-black/70 px-2 py-1 text-xs text-white">{quality}</span>
+							<!-- stacked: the player's own quality select already shows it, and the chips would run under the 44px controls -->
+							<span class="hidden rounded bg-black/70 px-2 py-1 text-xs text-white wide:inline">{quality}</span>
 						</div>
 					{/if}
 				</div>
@@ -209,29 +260,27 @@
 							<img src={meta.avatar_url} alt="" class="h-10 w-10 shrink-0 rounded-full" />
 						{/if}
 						<div class="min-w-0">
-							<p class="truncate font-bold">{meta?.title ?? meta?.display_name ?? channel}</p>
+							<h1 class="truncate font-bold">{meta?.title ?? meta?.display_name ?? channel}</h1>
 							<p class="truncate text-sm text-fg2">
-								{channel}{#if meta?.game}
-									&middot; {meta.game}{/if}
+								{channel}{#if meta?.game}{' '}&middot; {meta.game}{/if}
 								{#if meta?.viewers != null}
 									&middot; <span class="font-semibold text-accent"
 										>{formatViewers(meta.viewers)} viewers</span
 									>{/if}
-								{#if meta?.channel_not_found}
-									Channel not found{/if}
+								{#if meta?.channel_not_found}{' '}&middot; Channel not found{/if}
 							</p>
 						</div>
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
 						<a
 							href="/multiview?channels={channel}"
-							class="rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
+							class="flex min-h-11 items-center rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field wide:min-h-0"
 							>Multi-view</a
 						>
 						{#if followId}
 							<details class="relative" ontoggle={placeLabels}>
 								<summary
-									class="flex cursor-pointer list-none items-center gap-1.5 rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
+									class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field wide:min-h-0 [&::-webkit-details-marker]:hidden"
 								>
 									{#each allLabels.filter((l) => followLabels.includes(l.id)) as l (l.id)}
 										<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
@@ -276,7 +325,8 @@
 						{#if auth.isValid}
 							<button
 								onclick={toggleFollow}
-								class="rounded px-3 py-2.5 text-sm font-bold {followId
+								disabled={followBusy}
+								class="min-h-11 rounded px-3 py-2.5 text-sm font-bold disabled:opacity-60 wide:min-h-0 {followId
 									? 'border border-line2 text-fg2 hover:bg-field'
 									: 'bg-accent text-page hover:opacity-90'}"
 							>
@@ -284,11 +334,15 @@
 							</button>
 						{/if}
 					</div>
+					<!-- mounted always so the message is announced; sr-only keeps the empty line out of the layout -->
+					<p role="alert" class="flex w-full items-center gap-2 text-sm {followError ? '' : 'sr-only left-0'}">
+						{#if followError}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-danger"></span>{followError}{/if}
+					</p>
 				</div>
 			</div>
 			<div class="min-h-0 w-full flex-1 border-t {theater ? 'hidden' : ''} border-line2 wide:w-96 wide:flex-none wide:border-l wide:border-t-0">
 				<Chat {channel} onhide={() => (theater = true)} />
 			</div>
-		</div>
+		</main>
 	</div>
 {/key}

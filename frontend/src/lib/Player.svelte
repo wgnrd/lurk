@@ -38,6 +38,8 @@
 	let qualities = $state<string[]>([]);
 
 	function play() {
+		// the qualities fetch can resolve after this player was removed (multiview tile, channel switch)
+		if (!video) return;
 		error = false;
 		loading = true;
 		elapsed = 0;
@@ -225,7 +227,7 @@
 			bind:value={quality}
 			onchange={onQualityChange}
 			aria-label="Quality"
-			class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 wide:min-h-0"
+			class="max-w-24 rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 wide:max-w-none wide:min-h-0"
 		>
 			{#each qualities as q (q)}
 				<option value={q}>{q}</option>
@@ -254,7 +256,7 @@
 	>
 		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
 			{#each SHORTCUTS as [k, d] (k)}
-				<dt class="font-mono text-fg3">{k}</dt>
+				<dt class="font-mono text-neutral-400">{k}</dt>
 				<dd>{d}</dd>
 			{/each}
 		</dl>

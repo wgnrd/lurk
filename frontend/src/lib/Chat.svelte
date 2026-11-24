@@ -78,9 +78,10 @@
 			await tick();
 			scrollToLatest();
 		}}
-		class="px-3 py-2.5 wide:py-1.5 {tab === value
-			? 'border-b-2 border-danger font-semibold text-fg'
-			: 'text-fg2 hover:text-fg'}">{label}</button
+		aria-pressed={tab === value}
+		class="min-h-11 border-b-2 px-3 py-2.5 wide:min-h-0 wide:py-1.5 {tab === value
+			? 'border-accent font-semibold text-fg'
+			: 'border-transparent text-fg2 hover:text-fg'}">{label}</button
 	>
 {/snippet}
 
@@ -91,13 +92,13 @@
 			{#if status !== 'connected'}
 				<button
 					onclick={() => connection?.reconnect()}
-					class="flex items-center gap-1.5 rounded bg-field px-2 py-0.5 hover:bg-skel2"
+					class="flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 hover:bg-skel2 wide:min-h-0"
 				>
-					<span class="h-1.5 w-1.5 rounded-full {status === 'connecting' ? 'bg-yellow-500' : 'bg-danger'}"></span>
+					<span class="h-1.5 w-1.5 rounded-full {status === 'connecting' ? 'bg-fg3' : 'bg-danger'}"></span>
 					{status === 'connecting' ? 'Connecting…' : 'Disconnected — reconnect'}
 				</button>
 			{:else}
-				<button onclick={onhide} class="rounded bg-field px-3 py-2 hover:bg-skel2 wide:px-2 wide:py-0.5">Hide chat</button>
+				<button onclick={onhide} class="min-h-11 rounded bg-field px-3 py-2 hover:bg-skel2 wide:min-h-0 wide:px-2 wide:py-0.5">Hide chat</button>
 			{/if}
 		</span>
 	</div>
@@ -110,6 +111,7 @@
 			bind:this={scrollEl}
 			onscroll={onScroll}
 			role="log"
+			aria-label="Chat messages"
 			class="h-full space-y-1 overflow-y-auto px-3 py-2 text-sm"
 		>
 			{#each visibleMessages as message (message.id)}
@@ -138,7 +140,7 @@
 		{#if paused}
 			<button
 				onclick={scrollToLatest}
-				class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded bg-accent px-3 py-1 text-xs font-bold text-page shadow hover:opacity-90"
+				class="absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 rounded bg-accent px-3 py-1 text-xs wide:min-h-0 font-bold text-page shadow hover:opacity-90"
 			>
 				Jump to latest
 			</button>
