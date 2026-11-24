@@ -1,3 +1,13 @@
+/** "hexline", "twitch.tv/hexline", "https://www.twitch.tv/hexline?x" → "hexline"; '' when it isn't a valid login. */
+export function channelFrom(input: string): string {
+	const s = input
+		.trim()
+		.replace(/^https?:\/\//i, '')
+		.replace(/^((www|m)\.)?twitch\.tv\//i, '');
+	const name = s.split(/[/?#]/)[0].toLowerCase();
+	return /^[a-z0-9_]{1,25}$/.test(name) ? name : '';
+}
+
 export function formatViewers(count: number): string {
 	return new Intl.NumberFormat('en', { notation: 'compact' }).format(count);
 }

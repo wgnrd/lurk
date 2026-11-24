@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { formatViewers, formatUptime, textOn } from '$lib/format';
+	import { formatViewers, formatUptime, textOn, channelFrom } from '$lib/format';
 
 	type Label = { id: string; name: string; color: string };
 	type ChannelStatus = {
@@ -57,9 +57,12 @@
 	}
 	let refreshedSecondsAgo = $derived(Math.max(0, Math.floor((now - lastRefreshedAt) / 1000)));
 
+	let inputInvalid = $state(false);
+
 	function watch() {
-		const trimmed = inputValue.trim().toLowerCase();
-		if (trimmed) goto(`/${trimmed}`);
+		const channel = channelFrom(inputValue);
+		inputInvalid = !channel && inputValue.trim() !== '';
+		if (channel) goto(`/${channel}`);
 	}
 
 	async function withMeta(
@@ -104,7 +107,9 @@
 	}
 
 	onMount(() => {
-		if (auth.isValid && auth.user) refreshFollowed();
+		// the landing page needs no clock or polling; logging in navigates back here and remounts
+		if (!auth.isValid || !auth.user) return;
+		refreshFollowed();
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		// ponytail: polling instead of a websocket/live-update push; fine at this scale
 		const poll = setInterval(refreshFollowed, 30000);
@@ -257,50 +262,64 @@
 		</main>
 	</div>
 {:else}
-	<div class="min-h-screen bg-page text-fg">
-		<header class="flex items-center gap-4 border-b-2 border-line bg-panel px-8 py-4">
+	<div class="flex min-h-screen flex-col bg-page text-fg">
+		<header class="flex items-center gap-4 bg-panel px-4 py-3 sm:px-8 sm:py-4">
 			<a href="/" class="text-xl font-black tracking-tight lowercase"
 				>streamwatch<span class="text-accent">.</span></a
 			>
-			<div class="ml-auto flex items-center gap-4">
-				<a href="/login" class="text-sm font-bold hover:text-accent">Log in</a>
-				<a href="/register" class="bg-accent px-4 py-2 text-sm font-bold text-page hover:opacity-90"
+			<div class="ml-auto flex items-center gap-2">
+				<a href="/login" class="rounded px-3 py-2.5 text-sm font-medium text-fg2 hover:text-fg"
+					>Log in</a
+				>
+				<a
+					href="/register"
+					class="rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
 					>Sign up</a
 				>
 			</div>
 		</header>
 
-		<section class="bg-panel px-8 py-20">
+		<main class="flex-1 px-4 py-14 sm:px-8 sm:py-24">
 			<div class="mx-auto max-w-3xl">
-				<p class="text-xs font-bold uppercase tracking-widest text-fg2">
-					Self-hosted Twitch client &middot; your hardware, your rules
-				</p>
-				<h1 class="mt-4 text-6xl font-black leading-none tracking-tight">
+				<h1 class="text-4xl font-bold leading-tight tracking-tight sm:text-6xl sm:leading-none">
 					Watch Twitch<br />through your own box.
 				</h1>
-				<p class="mt-5 max-w-xl text-lg leading-relaxed text-fg2">
+				<p class="mt-5 max-w-xl text-base leading-relaxed text-fg2 sm:text-lg">
 					No ads, no tracking, no account required to watch. Search any channel and streamwatch
 					pulls it straight through your node.
 				</p>
 
 				<form
 					onsubmit={(e) => (e.preventDefault(), watch())}
-					class="mt-10 flex max-w-2xl border-2 border-line bg-panel shadow-md"
+					class="mt-10 flex max-w-2xl overflow-hidden rounded border bg-field {inputInvalid
+						? 'border-danger'
+						: 'border-line2 focus-within:border-line'}"
 				>
 					<input
 						bind:value={inputValue}
+						oninput={() => (inputInvalid = false)}
+						aria-invalid={inputInvalid}
 						placeholder="Channel name or twitch.tv URL"
-						class="min-w-0 flex-1 px-6 py-5 text-xl text-fg outline-none placeholder:text-fg3"
+						aria-label="Channel name or twitch.tv URL"
+						aria-describedby="watch-hint"
+						autocomplete="off"
+						spellcheck="false"
+						class="min-w-0 flex-1 bg-transparent px-4 py-4 text-base text-fg outline-none sm:px-5 sm:text-lg"
 					/>
-					<button type="submit" class="bg-accent px-8 font-black text-page hover:opacity-90">
+					<button type="submit" class="bg-accent px-5 font-bold text-page hover:opacity-90 sm:px-8">
 						Watch
 					</button>
 				</form>
-				<p class="mt-3 text-sm text-fg2">
-					Paste a link like <span class="font-semibold text-fg">twitch.tv/hexline</span> or
-					just type the channel name.
+				<p id="watch-hint" aria-live="polite" class="mt-3 text-sm {inputInvalid ? 'text-danger' : 'text-fg2'}">
+					{#if inputInvalid}
+						That isn't a channel name or twitch.tv link. Channel names use only letters, numbers
+						and underscores.
+					{:else}
+						Paste a link like <span class="font-semibold text-fg">twitch.tv/hexline</span> or
+						just type the channel name.
+					{/if}
 				</p>
 			</div>
-		</section>
+		</main>
 	</div>
 {/if}
