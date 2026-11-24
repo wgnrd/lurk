@@ -25,7 +25,8 @@ Self-hosted behind the user's own Docker host. Backend (FastAPI) remuxes video v
 ## Capabilities and Constraints
 
 - Frontend: SvelteKit + Tailwind; routes for home, channel, multiview, login/register, settings.
-- Per-user settings: default quality, theme (dark/light), chat collapsed, live notifications.
+- Per-user settings: default quality, theme (dark/light), chat collapsed, live notifications, third-party emotes.
+- Third-party emotes (7TV, BetterTTV, FrankerFaceZ) are off by default and need an account to enable, since those hosts see the viewer's IP and channel. Anonymous viewers never contact them.
 - Mobile layout exists for the channel view.
 - Anonymous use must keep working without any account or configuration.
 
@@ -36,7 +37,7 @@ The name is "streamwatch" (lowercase) and is fixed. Dark and light themes are bo
 ## Product Principles
 
 - Zero setup is a feature: never add required configuration, keys, or sign-ups.
-- Privacy is non-negotiable: no tracking, no third-party calls beyond Twitch's public endpoints.
+- Privacy is non-negotiable: no tracking, and by default no third-party calls beyond Twitch's public endpoints. The only exception is the opt-in emote providers (7TV, BetterTTV, FrankerFaceZ). Any new third party must also be opt-in, and the setting must explain what it exposes.
 - Accounts are optional enhancements; the anonymous path stays complete.
 - The stream is the content; the interface stays out of its way.
 - Works equally well on desktop and mobile web.

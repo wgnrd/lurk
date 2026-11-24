@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T02:25:28+00:00",
+  "title": "Design System: streamwatch",
+  "extensions": {
+    "colorMeta": {
+      "page-dark": {
+        "role": "neutral",
+        "displayName": "Base (Mocha)",
+        "cssVar": "--page",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "page-light": {
+        "role": "neutral",
+        "displayName": "Base (Latte)",
+        "cssVar": "--page",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "panel-dark": {
+        "role": "neutral",
+        "displayName": "Mantle (Mocha)",
+        "cssVar": "--panel",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Mantle (Latte)",
+        "cssVar": "--panel",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "field-dark": {
+        "role": "neutral",
+        "displayName": "Crust (Mocha)",
+        "cssVar": "--field",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "field-light": {
+        "role": "neutral",
+        "displayName": "Crust (Latte)",
+        "cssVar": "--field",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "skel-dark": {
+        "role": "neutral",
+        "displayName": "Surface (Mocha)",
+        "cssVar": "--skel",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "skel-light": {
+        "role": "neutral",
+        "displayName": "Surface (Latte)",
+        "cssVar": "--skel",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "skel2-dark": {
+        "role": "neutral",
+        "displayName": "Surface Raised (Mocha)",
+        "cssVar": "--skel2",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "skel2-light": {
+        "role": "neutral",
+        "displayName": "Surface Raised (Latte)",
+        "cssVar": "--skel2",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "fg-dark": {
+        "role": "neutral",
+        "displayName": "Text (Mocha)",
+        "cssVar": "--fg",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "fg-light": {
+        "role": "neutral",
+        "displayName": "Text (Latte)",
+        "cssVar": "--fg",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "fg2-dark": {
+        "role": "neutral",
+        "displayName": "Subtext (Mocha)",
+        "cssVar": "--fg2",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "fg2-light": {
+        "role": "neutral",
+        "displayName": "Subtext (Latte)",
+        "cssVar": "--fg2",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "fg3-dark": {
+        "role": "neutral",
+        "displayName": "Overlay (Mocha)",
+        "cssVar": "--fg3",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "fg3-light": {
+        "role": "neutral",
+        "displayName": "Overlay (Latte)",
+        "cssVar": "--fg3",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Overlay Rule (Mocha)",
+        "cssVar": "--line",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Overlay Rule (Latte)",
+        "cssVar": "--line",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "line2-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (Mocha)",
+        "cssVar": "--line2",
+        "tonalRamp": [
+          "#11111b",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#6c7086",
+          "#9399b2",
+          "#bac2de",
+          "#cdd6f4"
+        ]
+      },
+      "line2-light": {
+        "role": "neutral",
+        "displayName": "Hairline (Latte)",
+        "cssVar": "--line2",
+        "tonalRamp": [
+          "#4c4f69",
+          "#5c5f77",
+          "#7c7f93",
+          "#9ca0b0",
+          "#bcc0cc",
+          "#ccd0da",
+          "#dce0e8",
+          "#eff1f5"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Projector Lavender (Mocha)",
+        "cssVar": "--accent",
+        "tonalRamp": [
+          "#1f2a7a",
+          "#2e3cae",
+          "#4658dc",
+          "#7287fd",
+          "#8f9ffe",
+          "#b4befe",
+          "#d0d6ff",
+          "#eceeff"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Projector Lavender (Latte)",
+        "cssVar": "--accent",
+        "tonalRamp": [
+          "#1f2a7a",
+          "#2e3cae",
+          "#4658dc",
+          "#7287fd",
+          "#8f9ffe",
+          "#b4befe",
+          "#d0d6ff",
+          "#eceeff"
+        ]
+      },
+      "danger-dark": {
+        "role": "error",
+        "displayName": "Signal Red (Mocha)",
+        "cssVar": "--danger",
+        "tonalRamp": [
+          "#6e0a20",
+          "#a10c2e",
+          "#d20f39",
+          "#e64553",
+          "#ee6f86",
+          "#f38ba8",
+          "#f7b5c7",
+          "#fde3ea"
+        ]
+      },
+      "danger-light": {
+        "role": "error",
+        "displayName": "Signal Red (Latte)",
+        "cssVar": "--danger",
+        "tonalRamp": [
+          "#6e0a20",
+          "#a10c2e",
+          "#d20f39",
+          "#e64553",
+          "#ee6f86",
+          "#f38ba8",
+          "#f7b5c7",
+          "#fde3ea"
+        ]
+      },
+      "video-black": {
+        "role": "neutral",
+        "displayName": "Video Black",
+        "tonalRamp": [
+          "#000000",
+          "#171717",
+          "#262626",
+          "#404040",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#ffffff"
+        ]
+      },
+      "video-scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "tonalRamp": [
+          "#000000",
+          "#171717",
+          "#262626",
+          "#404040",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#ffffff"
+        ]
+      },
+      "video-control": {
+        "role": "neutral",
+        "displayName": "Control Glass",
+        "tonalRamp": [
+          "#000000",
+          "#171717",
+          "#262626",
+          "#404040",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#ffffff"
+        ]
+      },
+      "video-control-edge": {
+        "role": "neutral",
+        "displayName": "Control Glass Edge",
+        "tonalRamp": [
+          "#000000",
+          "#171717",
+          "#262626",
+          "#404040",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#ffffff"
+        ]
+      },
+      "video-text": {
+        "role": "neutral",
+        "displayName": "Control Glass Text",
+        "tonalRamp": [
+          "#000000",
+          "#171717",
+          "#262626",
+          "#404040",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The lowercase 'streamwatch.' logotype only; the only use of weight 900."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Offline channel name and page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Stream title in the info bar, one line, truncated."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Chat, metadata lines, popovers."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Outlined and quiet controls; primary steps up to 700."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The uppercase Live badge only."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Ticking values such as uptime, so digits don't jitter."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Popovers, menus, save toasts."
+      },
+      {
+        "name": "lift",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "The 'Jump to latest' pill over chat."
+      }
+    ],
+    "motion": [
+      {
+        "name": "instant-state",
+        "value": "none",
+        "purpose": "State changes (hover, tab, follow) are instant; the only transition is the settings disclosure chevron rotating."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "wide",
+        "value": "(min-width: 768px) and (min-aspect-ratio: 4/3)"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+      "purpose": "One global :focus-visible ring on every focusable element."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action in a region: Follow, Watch, Sign up.",
+      "html": "<button class=\"ds-btn-primary\">Follow</button>",
+      "css": ".ds-btn-primary{background:var(--accent);color:var(--page);font:700 0.875rem/1.43 ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border:0;border-radius:4px;cursor:pointer}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined, recessive actions: Multi-view, Labels, Following.",
+      "html": "<button class=\"ds-btn-secondary\">Multi-view</button>",
+      "css": ".ds-btn-secondary{background:transparent;color:var(--fg2);font:500 0.875rem/1.43 ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line2);border-radius:4px;cursor:pointer}.ds-btn-secondary:hover{background:var(--field)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "In-panel utilities like Hide chat and reconnect.",
+      "html": "<button class=\"ds-btn-quiet\">Hide chat</button>",
+      "css": ".ds-btn-quiet{background:var(--field);color:var(--fg2);font:400 0.75rem/1.33 ui-sans-serif,system-ui,sans-serif;padding:2px 8px;border:0;border-radius:4px;cursor:pointer}.ds-btn-quiet:hover{background:var(--skel2)}.ds-btn-quiet:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Inset field on Crust with a hairline edge.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search or create…\">",
+      "css": ".ds-input{background:var(--field);color:var(--fg);font:400 0.875rem/1.43 ui-sans-serif,system-ui,sans-serif;padding:4px 8px;border:1px solid var(--line2);border-radius:4px;outline:none}.ds-input::placeholder{color:var(--fg3)}.ds-input:focus{border-color:var(--line)}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Chat Tabs",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Text tabs; active gets Text weight 600 and a lavender underline.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">All</button><button class=\"ds-tab\">Mods</button></div>",
+      "css": ".ds-tabs{display:flex;font:400 0.875rem/1.43 ui-sans-serif,system-ui,sans-serif;background:var(--panel)}.ds-tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--fg2);padding:6px 12px;cursor:pointer}.ds-tab:hover{color:var(--fg)}.ds-tab-on{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}.ds-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Live Badge + Video Chips",
+      "kind": "chip",
+      "refersTo": "badge-live",
+      "description": "Top-left overlay on the video: Live, uptime, quality.",
+      "html": "<div class=\"ds-well\"><span class=\"ds-live\">Live</span><span class=\"ds-chip ds-mono\">2:14:07</span><span class=\"ds-chip\">1080p60</span></div>",
+      "css": ".ds-well{display:flex;gap:8px;padding:12px;background:#000;border:1px solid var(--line2)}.ds-live{background:var(--accent);color:var(--page);font:700 0.75rem/1.33 ui-sans-serif,system-ui,sans-serif;text-transform:uppercase;padding:4px 8px;border-radius:4px}.ds-chip{background:rgba(0,0,0,.7);color:#fff;font:400 0.75rem/1.33 ui-sans-serif,system-ui,sans-serif;padding:4px 8px;border-radius:4px}.ds-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}"
+    },
+    {
+      "name": "Video Control",
+      "kind": "button",
+      "refersTo": "video-control",
+      "description": "Player buttons on picture; fixed greys, never themed.",
+      "html": "<div class=\"ds-well2\"><button class=\"ds-vctl\">PiP</button><button class=\"ds-vctl\">?</button></div>",
+      "css": ".ds-well2{display:flex;gap:4px;justify-content:flex-end;padding:8px;background:#000}.ds-vctl{background:rgba(23,23,23,.8);color:#e5e5e5;border:1px solid #404040;border-radius:4px;font:400 0.75rem/1.33 ui-sans-serif,system-ui,sans-serif;padding:4px 8px;min-height:44px;min-width:44px;cursor:pointer}.ds-vctl:disabled{opacity:.4}.ds-vctl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Stream Info Bar",
+      "kind": "custom",
+      "refersTo": "info-bar",
+      "description": "Signature strip under the video: avatar, title, meta, actions.",
+      "html": "<div class=\"ds-info\"><div class=\"ds-who\"><span class=\"ds-av\"></span><div><p class=\"ds-t\">Late-night speedruns, any% glitchless</p><p class=\"ds-m\">hexline · Celeste · <b>1.2K viewers</b></p></div></div><div class=\"ds-acts\"><button class=\"ds-o\">Multi-view</button><button class=\"ds-p\">Follow</button></div></div>",
+      "css": ".ds-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);color:var(--fg);padding:12px 16px;font-family:ui-sans-serif,system-ui,sans-serif}.ds-who{display:flex;align-items:center;gap:12px;min-width:0}.ds-av{width:40px;height:40px;border-radius:9999px;background:var(--skel);flex:none}.ds-t{margin:0;font-weight:700;font-size:1rem}.ds-m{margin:0;font-size:.875rem;color:var(--fg2)}.ds-m b{color:var(--accent);font-weight:600}.ds-acts{display:flex;gap:8px}.ds-o{background:transparent;color:var(--fg2);border:1px solid var(--line2);border-radius:4px;padding:10px 12px;font:500 .875rem ui-sans-serif,system-ui,sans-serif}.ds-o:hover{background:var(--field)}.ds-p{background:var(--accent);color:var(--page);border:0;border-radius:4px;padding:10px 12px;font:700 .875rem ui-sans-serif,system-ui,sans-serif}.ds-p:hover{opacity:.9}"
+    },
+    {
+      "name": "Popover",
+      "kind": "card",
+      "refersTo": "popover",
+      "description": "Floating menu: the only surface besides toasts that casts a shadow.",
+      "html": "<div class=\"ds-pop\"><label><span class=\"ds-dot\" style=\"background:#a6e3a1\"></span>Speedrun</label><label><span class=\"ds-dot\" style=\"background:#fab387\"></span>Chill</label></div>",
+      "css": ".ds-pop{display:flex;flex-direction:column;width:192px;background:var(--panel);color:var(--fg);border:1px solid var(--line2);border-radius:4px;padding:8px 12px;font:400 .875rem/1.43 ui-sans-serif,system-ui,sans-serif;box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}.ds-pop label{display:flex;align-items:center;gap:8px;padding:4px 0}.ds-dot{width:10px;height:10px;border-radius:9999px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Screening Room",
+    "overview": "**Creative North Star: \"The Screening Room\"**\n\nstreamwatch is a private screening room. The video is the only bright, saturated thing in view; everything around it is soft, low-glare surface that recedes once the stream starts. Video always sits on pure black, framed by a hairline. The surrounding panels are calm Catppuccin tones (Mocha in the dark, Latte in the light) separated by tone rather than by rules, and the chrome speaks in muted text until it is needed.\n\nThe channel view is the reference implementation of this system. The project is mid-redesign: home, login, register, settings and multiview still carry an earlier, louder vocabulary (2px dark rules, black-weight headings, hard-edged unrounded buttons, drop-shadowed forms). Treat those as drift to migrate toward the channel view, not as precedent.\n\nDensity is moderate and touch-aware. In the stacked (portrait and mobile) layout, interactive targets grow to 44px; in the side-by-side `wide` layout they compact back to their natural size, because a desktop viewer is watching and not tapping.",
+    "keyCharacteristics": [
+      "Picture first: black-framed video, chrome that recedes.",
+      "One accent (lavender) for action, live state and the single number that matters.",
+      "Hairline 1px edges in the surface tone; no heavy rules.",
+      "Bold, not black: weight 700 for titles, 500 for controls; 900 is the wordmark only.",
+      "Flat surfaces; shadows only on things that float.",
+      "Both themes are first-class and follow the OS unless the user picks one."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Lavender is the only accent. If two lavender things compete in one region, one of them is wrong. Twitch purple is not part of this system; the unused `twitch` Tailwind colour should not be picked up.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Broken Rule",
+        "body": "`danger` marks errors and lost connections only. Active tabs and current-page links use lavender (see Navigation).",
+        "section": "colors"
+      },
+      {
+        "name": "The Clamped Names Rule",
+        "body": "Twitch username colours are user data and arrive unchecked. They are rendered through `.uname`, which clamps lightness per theme (`--name-lmin` / `--name-lmax`) so every name stays readable. Never print a raw user colour as text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Bold-Not-Black Rule",
+        "body": "Titles are 700 and controls are 500. A heading at 900 outside the wordmark is drift from the old vocabulary.",
+        "section": "typography"
+      },
+      {
+        "name": "The Uppercase Is Live Rule",
+        "body": "Uppercase belongs to the Live badge. Uppercase tracked eyebrows and form labels are legacy, so new work uses sentence-case Subtext.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only-Floaters-Cast Rule",
+        "body": "If it doesn't overlap other content, it has no shadow. Shadowed cards and forms on login, register and the home hero are drift.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take the channel view (`frontend/src/routes/[channel]/+page.svelte`) as the reference when building or migrating any surface.",
+      "Do use the theme variables (`bg-panel`, `text-fg2`, `border-line2`, …) for all chrome so both themes work automatically.",
+      "Do keep the video well pure black with a 1px Hairline frame, in both themes.",
+      "Do use 1px Hairline (`line2`) as the default border and 4px corners on controls.",
+      "Do keep Lavender for the primary action, Live, the viewer count, focus and active state.",
+      "Do grow touch targets to 44px in the stacked layout and let them compact at `wide`.",
+      "Do render user-supplied colours through `.uname` so they clamp for contrast."
+    ],
+    "donts": [
+      "Don't use 2px `border-line` rules, black-weight (900) headings, or unrounded hard-edged buttons. These are the legacy vocabulary still on home, login, register and settings.",
+      "Don't put shadows on cards, forms or anything that doesn't float.",
+      "Don't use `danger` red for selection, active tabs or decoration.",
+      "Don't introduce Twitch purple (`#9146FF`) or Twitch branding.",
+      "Don't add uppercase tracked eyebrows or form labels. Uppercase is for the Live badge.",
+      "Don't theme the on-video controls. They stay Control Glass on picture."
+    ]
+  }
+}
