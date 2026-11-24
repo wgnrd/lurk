@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { pb, auth } from '$lib/pocketbase.svelte';
+	import { channelFrom } from '$lib/format';
 
 	let searchValue = $state('');
 
 	function search() {
-		const trimmed = searchValue.trim().toLowerCase();
-		if (trimmed) goto(`/${trimmed}`);
+		const channel = channelFrom(searchValue);
+		if (channel) goto(`/${channel}`);
 		searchValue = '';
 	}
 
