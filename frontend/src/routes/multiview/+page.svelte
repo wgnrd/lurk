@@ -70,7 +70,7 @@
 					<button
 						onclick={() => removeChannel(channel)}
 						title="Remove {channel}"
-						class="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 text-xs text-white hover:bg-danger"
+						class="absolute right-2 top-2 z-20 rounded bg-black/70 px-2 py-1 text-xs text-white hover:bg-danger"
 					>
 						✕
 					</button>

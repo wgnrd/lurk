@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { loadThirdPartyEmotes, toParts, type EmoteMap } from './emotes';
+	import { auth } from './pocketbase.svelte';
 	import { connectChat, MAX_MESSAGES, type ChatMessage, type ChatConnection, type ChatStatus } from './chat';
 
 	let { channel, onhide }: { channel: string; onhide: () => void } = $props();
@@ -11,7 +12,21 @@
 	let status = $state<ChatStatus>('connecting');
 	let connection: ChatConnection | null = null;
 	let thirdParty = $state<EmoteMap>(new Map());
-	let emotesRequested = false;
+	let roomId = $state('');
+	// third-party emote hosts (7TV/BTTV/FFZ) see the viewer's IP and channel, so they are
+	// opt-in per account (Settings); logged-out viewers never load them
+	let thirdPartyOn = $derived(!!auth.user?.third_party_emotes);
+
+	$effect(() => {
+		if (!thirdPartyOn || !roomId) {
+			thirdParty = new Map();
+			return;
+		}
+		let cancelled = false;
+		loadThirdPartyEmotes(roomId).then((m) => !cancelled && (thirdParty = m));
+		return () => (cancelled = true);
+	});
+
 	let tab = $state<'all' | 'mods'>('all');
 
 	let visibleMessages = $derived(tab === 'mods' ? messages.filter((m) => m.isMod) : messages);
@@ -37,10 +52,7 @@
 		connection = connectChat(
 			channel,
 			async (message) => {
-				if (!emotesRequested && message.roomId) {
-					emotesRequested = true;
-					loadThirdPartyEmotes(message.roomId).then((m) => (thirdParty = m));
-				}
+				if (!roomId && message.roomId) roomId = message.roomId;
 				messages.push(message);
 				if (messages.length > MAX_MESSAGES) {
 					messages = messages.slice(messages.length - MAX_MESSAGES);
@@ -66,14 +78,14 @@
 			await tick();
 			scrollToLatest();
 		}}
-		class="px-3 py-1.5 {tab === value
+		class="px-3 py-2.5 wide:py-1.5 {tab === value
 			? 'border-b-2 border-danger font-semibold text-fg'
-			: 'text-fg2 hover:text-fg2'}">{label}</button
+			: 'text-fg2 hover:text-fg'}">{label}</button
 	>
 {/snippet}
 
 <div class="flex h-full flex-col bg-panel">
-	<div class="flex items-center justify-between border-b-2 border-line px-3 py-2">
+	<div class="flex items-center justify-between px-3 py-2">
 		<span class="font-bold">Chat</span>
 		<span class="text-xs text-fg2">
 			{#if status !== 'connected'}
@@ -85,11 +97,11 @@
 					{status === 'connecting' ? 'Connecting…' : 'Disconnected — reconnect'}
 				</button>
 			{:else}
-				<button onclick={onhide} class="rounded bg-field px-2 py-0.5 hover:bg-skel2">Hide chat</button>
+				<button onclick={onhide} class="rounded bg-field px-3 py-2 hover:bg-skel2 wide:px-2 wide:py-0.5">Hide chat</button>
 			{/if}
 		</span>
 	</div>
-	<div class="flex border-b-2 border-line text-sm">
+	<div class="flex text-sm">
 		{@render tabButton('all', 'All')}
 		{@render tabButton('mods', 'Mods')}
 	</div>
@@ -110,10 +122,10 @@
 							class="mr-1 inline-block h-[18px] w-[18px] align-middle"
 						/>
 					{/each}
-					<span style="color: {message.color}" class="font-semibold">{message.displayName}</span>
+					<span style:--c={message.color} class="uname font-semibold">{message.displayName}</span>
 					<span
-						class={message.isAction ? 'italic' : 'text-fg'}
-						style:color={message.isAction ? message.color : null}
+						class={message.isAction ? 'uname italic' : 'text-fg'}
+						style:--c={message.isAction ? message.color : null}
 						>{message.isAction ? '' : ':'}
 						{#each toParts(message, thirdParty) as part}
 							{#if 'emote' in part}
@@ -132,11 +144,7 @@
 			</button>
 		{/if}
 	</div>
-	<div class="flex items-center justify-between border-t-2 border-line px-3 py-1.5 text-xs text-fg2">
-		<span class="flex items-center gap-1.5">
-			<span class="h-1.5 w-1.5 rounded-full bg-fg3"></span>
-			Read-only relay
-		</span>
+	<div class="flex items-center justify-end px-3 py-2 text-xs text-fg2">
 		<span>Auto-scroll {paused ? 'paused' : 'on'}</span>
 	</div>
 </div>

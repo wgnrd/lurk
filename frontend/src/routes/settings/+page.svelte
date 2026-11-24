@@ -21,6 +21,7 @@
 	let theme = $state(auth.user?.theme || 'auto');
 	let chatCollapsed = $state(!!auth.user?.chat_collapsed);
 	let liveNotifications = $state(!!auth.user?.live_notifications);
+	let thirdPartyEmotes = $state(!!auth.user?.third_party_emotes);
 	let saved = $state(false);
 	let error = $state('');
 
@@ -65,7 +66,8 @@
 				default_quality: defaultQuality,
 				theme,
 				chat_collapsed: chatCollapsed,
-				live_notifications: liveNotifications
+				live_notifications: liveNotifications,
+				third_party_emotes: thirdPartyEmotes
 			});
 			saved = true;
 			error = '';
@@ -184,6 +186,23 @@
 							saved = false;
 							if (liveNotifications) requestNotificationPermission();
 						}}
+						class="h-5 w-5"
+					/>
+				</div>
+
+				<div class="flex items-center gap-6 px-8 py-6">
+					<div class="flex-1">
+						<label for="third_party_emotes" class="text-sm font-semibold">7TV · BTTV · FFZ emotes</label>
+						<p class="mt-1 text-xs text-fg2">
+							Show third-party emotes in chat. They load straight from those services, which can see your
+							IP and the channel you watch.
+						</p>
+					</div>
+					<input
+						id="third_party_emotes"
+						type="checkbox"
+						bind:checked={thirdPartyEmotes}
+						onchange={() => (saved = false)}
 						class="h-5 w-5"
 					/>
 				</div>

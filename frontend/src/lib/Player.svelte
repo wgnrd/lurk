@@ -22,12 +22,27 @@
 	let video: HTMLVideoElement;
 	let container: HTMLDivElement;
 	let showHelp = $state(false);
-	let error = $state<string | null>(null);
+	let dlg = $state<HTMLDialogElement>();
+	// native modal <dialog>: focus trap, inert page, Esc, focus return
+	$effect(() => {
+		if (!dlg) return;
+		if (showHelp && !dlg.open) dlg.showModal();
+		else if (!showHelp && dlg.open) dlg.close();
+	});
+	let error = $state(false);
+	let loading = $state(true);
+	let retryIn = $state(0);
+	let elapsed = $state(0);
+	let ticker: ReturnType<typeof setInterval>;
 	let retryTimeout: ReturnType<typeof setTimeout>;
 	let qualities = $state<string[]>([]);
 
 	function play() {
-		error = null;
+		error = false;
+		loading = true;
+		elapsed = 0;
+		clearInterval(ticker);
+		ticker = setInterval(() => elapsed++, 1000);
 		video.src = `/stream/${channel}?quality=${quality}`;
 		video.load();
 		video.play()?.catch(() => {
@@ -39,13 +54,23 @@
 	let retryDelay = 3000;
 
 	function onVideoError() {
-		error = `Stream unavailable — the channel may be offline. Retrying in ${retryDelay / 1000}s…`;
+		error = true;
+		clearInterval(ticker);
+		retryIn = retryDelay / 1000;
 		retryTimeout = setTimeout(play, retryDelay);
 		retryDelay = Math.min(retryDelay * 2, 30_000);
 	}
 
 	function onPlaying() {
 		retryDelay = 3000;
+		loading = false;
+		clearInterval(ticker);
+	}
+
+	function retryNow() {
+		clearTimeout(retryTimeout);
+		retryDelay = 3000;
+		play();
 	}
 
 	function onQualityChange() {
@@ -67,6 +92,7 @@
 	];
 
 	function togglePip() {
+		if (error || loading) return;
 		if (document.pictureInPictureElement) document.exitPictureInPicture();
 		else video.requestPictureInPicture?.().catch(() => {});
 	}
@@ -86,6 +112,8 @@
 		const t = e.target as HTMLElement;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		if (t.closest('input, select, textarea, [contenteditable]')) return;
+		// Space must still activate a focused button, link or disclosure
+		if (e.key === ' ' && t.closest('button, a, summary, [role=button]')) return;
 		const key = e.key.toLowerCase();
 		const actions: Record<string, () => void> = {
 			' ': () => (video.paused ? video.play() : video.pause()),
@@ -131,11 +159,15 @@
 			video = o;
 			video.addEventListener('error', onVideoError);
 			video.addEventListener('playing', onPlaying);
+			video.addEventListener('loadeddata', onPlaying);
+			// already playing: its playing/loadeddata events fired before the swap
+			loading = false;
 			loadQualities();
 			return;
 		}
 		video.addEventListener('error', onVideoError);
 		video.addEventListener('playing', onPlaying);
+		video.addEventListener('loadeddata', onPlaying);
 		loadQualities().then(() => {
 			const preferred = auth.user?.default_quality;
 			if (preferred && qualities.includes(preferred)) quality = preferred;
@@ -145,8 +177,10 @@
 
 	onDestroy(() => {
 		clearTimeout(retryTimeout);
+		clearInterval(ticker);
 		video.removeEventListener('error', onVideoError);
 		video.removeEventListener('playing', onPlaying);
+		video.removeEventListener('loadeddata', onPlaying);
 		if (document.pictureInPictureElement === video) {
 			// keep the stream alive in the PiP window after leaving the page; tear down when it closes
 			const v = video;
@@ -176,16 +210,22 @@
 
 <svelte:window onkeydown={onKeydown} />
 
+<!-- persistent live region: announces on change only (retryIn updates per retry, not per second) -->
+<div class="sr-only" role="status" aria-live="polite">
+	{error ? `Can't reach the stream. Retrying in ${retryIn} seconds.` : loading ? 'Starting stream' : ''}
+</div>
+
 <div bind:this={container} class="relative h-full w-full bg-black">
-	<video bind:this={video} autoplay controls class="h-full w-full"></video>
-	<div class="absolute right-2 top-2 flex gap-1 text-xs text-neutral-200">
-		<button onclick={togglePip} title="Picture-in-picture (i)" class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1">PiP</button>
-		<button onclick={() => (showHelp = !showHelp)} title="Keyboard shortcuts (?)" class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1">?</button>
+	<video bind:this={video} autoplay controls={!error} class="h-full w-full" class:invisible={error}></video>
+	<div class="absolute right-2 top-2 z-10 flex gap-1 text-xs text-neutral-200">
+		<button onclick={togglePip} disabled={error || loading} title="Picture-in-picture (i)" class="disabled:opacity-40 rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 min-w-11 wide:min-h-0 wide:min-w-0">PiP</button>
+		<button onclick={() => (showHelp = !showHelp)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 min-w-11 wide:min-h-0 wide:min-w-0">?</button>
 	{#if qualities.length > 0}
 		<select
 			bind:value={quality}
 			onchange={onQualityChange}
-			class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1"
+			aria-label="Quality"
+			class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 wide:min-h-0"
 		>
 			{#each qualities as q (q)}
 				<option value={q}>{q}</option>
@@ -197,7 +237,7 @@
 				onclick={() => (theater = false)}
 				title="Show chat (t)"
 				aria-label="Show chat"
-				class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1"
+				class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 min-w-11 wide:min-h-0 wide:min-w-0"
 			>
 				<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<rect x="3" y="3" width="18" height="18" rx="2" /><path d="M15 3v18" />
@@ -205,19 +245,28 @@
 			</button>
 		{/if}
 	</div>
-	{#if showHelp}
-		<div class="absolute inset-0 flex items-center justify-center bg-black/80 text-sm text-neutral-200" role="dialog">
-			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-				{#each SHORTCUTS as [k, d] (k)}
-					<dt class="font-mono text-fg3">{k}</dt>
-					<dd>{d}</dd>
-				{/each}
-			</dl>
-		</div>
-	{/if}
+	<dialog
+		bind:this={dlg}
+		onclose={() => (showHelp = false)}
+		onclick={(e) => e.target === dlg && dlg?.close()}
+		aria-label="Keyboard shortcuts"
+		class="m-0 h-full max-h-none w-full max-w-none flex-col items-center justify-center gap-4 bg-transparent text-sm text-neutral-200 backdrop:bg-black/80 open:flex"
+	>
+		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+			{#each SHORTCUTS as [k, d] (k)}
+				<dt class="font-mono text-fg3">{k}</dt>
+				<dd>{d}</dd>
+			{/each}
+		</dl>
+		<button autofocus onclick={() => dlg?.close()} class="rounded border border-neutral-600 px-4 py-2">Close</button>
+	</dialog>
 	{#if error}
-		<div class="absolute inset-0 flex items-center justify-center bg-black/70 text-sm text-fg3">
-			{error}
+		<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-sm text-neutral-300">
+			<p class="text-base font-semibold text-neutral-100">Can't reach the stream</p>
+			<p class="max-w-sm">The channel may be offline, or your streamwatch backend may be down. Retrying in {retryIn}s.</p>
+			<button onclick={retryNow} class="min-h-11 rounded border border-neutral-600 px-4 py-2 text-neutral-100 hover:bg-neutral-800">Retry now</button>
 		</div>
+	{:else if loading}
+		<div class="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-neutral-400">{elapsed >= 5 ? `Connecting to Twitch… ${elapsed}s` : 'Starting stream…'}</div>
 	{/if}
 </div>
