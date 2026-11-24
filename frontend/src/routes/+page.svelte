@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { formatViewers, formatUptime, textOn, channelFrom } from '$lib/format';
+	import { formatViewers, formatUptime, channelFrom, newlyLive, byLastLive } from '$lib/format';
 
 	type Label = { id: string; name: string; color: string };
 	type ChannelStatus = {
@@ -15,6 +15,7 @@
 		game: string | null;
 		viewers: number | null;
 		started_at: string | null;
+		last_broadcast: { started_at: string } | null;
 	};
 
 	const EMPTY_STATUS = {
@@ -23,7 +24,8 @@
 		title: null,
 		game: null,
 		viewers: null,
-		started_at: null
+		started_at: null,
+		last_broadcast: null
 	};
 
 	let inputValue = $state('');
@@ -31,14 +33,18 @@
 	let offlineSort = $state<'recent' | 'az'>('recent');
 	let groupByLabel = $state(false);
 	let now = $state(Date.now());
-	let lastRefreshedAt = $state(Date.now());
+	// time of the last refresh where every request succeeded; null until then
+	let lastRefreshedAt = $state<number | null>(null);
+	let loaded = $state(false);
+	let refreshFailed = $state(false);
+	let refreshing = false;
 
 	let liveFollowed = $derived(followed.filter((c) => c.is_live));
 	let offlineFollowed = $derived(followed.filter((c) => !c.is_live));
 	let sortedOfflineFollowed = $derived(
-		offlineSort === 'az'
-			? [...offlineFollowed].sort((a, b) => a.channel.localeCompare(b.channel))
-			: offlineFollowed
+		[...offlineFollowed].sort(
+			offlineSort === 'az' ? (a, b) => a.channel.localeCompare(b.channel) : byLastLive
+		)
 	);
 	/** Split channels into one group per label (a channel appears under each of its labels), unlabeled last. */
 	function groupsOf(channels: ChannelStatus[]): [Label | null, ChannelStatus[]][] {
@@ -55,7 +61,9 @@
 		const sorted = [...groups.values()].sort((a, b) => a[0].name.localeCompare(b[0].name));
 		return unlabeled.length ? [...sorted, [null, unlabeled]] : sorted;
 	}
-	let refreshedSecondsAgo = $derived(Math.max(0, Math.floor((now - lastRefreshedAt) / 1000)));
+	let refreshedSecondsAgo = $derived(
+		lastRefreshedAt === null ? 0 : Math.max(0, Math.floor((now - lastRefreshedAt) / 1000))
+	);
 
 	let inputInvalid = $state(false);
 
@@ -65,45 +73,61 @@
 		if (channel) goto(`/${channel}`);
 	}
 
+	/** Fetches metadata per channel; `failed` is true if any request errored (network or 5xx). */
 	async function withMeta(
 		follows: { channel: string; labels: Label[] }[]
-	): Promise<ChannelStatus[]> {
-		const statuses = follows.map((f) => ({ ...f, ...EMPTY_STATUS }));
-		await Promise.all(
-			statuses.map(async (status) => {
-				const res = await fetch(`/meta/${status.channel}`);
-				if (res.ok) Object.assign(status, await res.json());
+	): Promise<{ statuses: ChannelStatus[]; failed: boolean }> {
+		const before = new Map(followed.map((c) => [c.channel, c]));
+		let failed = false;
+		const statuses = await Promise.all(
+			follows.map(async (f): Promise<ChannelStatus> => {
+				try {
+					const res = await fetch(`/meta/${f.channel}`);
+					if (res.ok) return { ...EMPTY_STATUS, ...(await res.json()), ...f };
+					if (res.status < 500) return { ...EMPTY_STATUS, ...f };
+				} catch {}
+				failed = true;
+				// keep the last known status so a blip doesn't flip a live channel offline (and re-notify later)
+				return { ...EMPTY_STATUS, ...before.get(f.channel), ...f };
 			})
 		);
-		return statuses;
+		return { statuses, failed };
 	}
 
 	async function refreshFollowed() {
-		if (!auth.user) return;
-		const follows = await pb
-			.collection('follows')
-			.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
-		const next = await withMeta(
-			follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
-		);
-		// skip the first load (empty `followed`) so already-live channels don't all notify
-		if (
-			followed.length &&
-			auth.user?.live_notifications &&
-			typeof Notification !== 'undefined' &&
-			Notification.permission === 'granted'
-		) {
-			const wasLive = new Set(followed.filter((c) => c.is_live).map((c) => c.channel));
-			for (const c of next.filter((c) => c.is_live && !wasLive.has(c.channel))) {
-				const n = new Notification(`${c.channel} is live`, {
-					body: [c.title, c.game].filter(Boolean).join(' · '),
-					icon: c.thumbnail_url ?? undefined
-				});
-				n.onclick = () => (window.focus(), goto(`/${c.channel}`));
+		// the retry button and the poll must not overlap: both would diff against the same list and notify twice
+		if (!auth.user || refreshing) return;
+		refreshing = true;
+		try {
+			const follows = await pb
+				.collection('follows')
+				.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
+			const { statuses: next, failed } = await withMeta(
+				follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
+			);
+			if (
+				auth.user?.live_notifications &&
+				typeof Notification !== 'undefined' &&
+				Notification.permission === 'granted'
+			) {
+				for (const c of newlyLive(followed, next)) {
+					const n = new Notification(`${c.channel} is live`, {
+						body: [c.title, c.game].filter(Boolean).join(' · '),
+						icon: c.thumbnail_url ?? undefined
+					});
+					n.onclick = () => (window.focus(), goto(`/${c.channel}`));
+				}
 			}
+			followed = next;
+			loaded = true;
+			refreshFailed = failed;
+			if (!failed) lastRefreshedAt = Date.now();
+		} catch {
+			// PocketBase unreachable: keep showing the last good list and say so
+			refreshFailed = true;
+		} finally {
+			refreshing = false;
 		}
-		followed = next;
-		lastRefreshedAt = Date.now();
 	}
 
 	onMount(() => {
@@ -120,91 +144,149 @@
 	});
 </script>
 
-{#snippet chips(labels: Label[])}
-	<div class="flex flex-wrap gap-1">
+{#snippet labelDots(labels: Label[])}
+	<div class="flex flex-wrap gap-x-2 text-xs text-fg2">
 		{#each labels as l (l.id)}
-			<span
-				class="rounded px-1.5 py-0.5 text-xs font-semibold"
-				style:background={l.color}
-				style:color={textOn(l.color)}>{l.name}</span
+			<span class="flex items-center gap-1"
+				><span class="h-2.5 w-2.5 shrink-0 rounded-full" style:background={l.color}></span>{l.name}</span
 			>
 		{/each}
 	</div>
 {/snippet}
 
-{#snippet groupHeading(label: Label | null)}
+{#snippet groupHeading(label: Label | null, tag: 'h2' | 'h3')}
 	{#if groupByLabel}
-		<h3 class="mb-3 mt-6 flex items-center gap-2 text-lg font-black">
+		<svelte:element this={tag} class="mb-3 mt-6 flex items-center gap-2 text-base font-bold">
 			{#if label}
-				<span class="h-3 w-3 rounded-full" style:background={label.color}></span>{label.name}
+				<span class="h-2.5 w-2.5 rounded-full" style:background={label.color}></span>{label.name}
 			{:else}
 				<span class="text-fg2">Unlabeled</span>
 			{/if}
-		</h3>
+		</svelte:element>
 	{/if}
+{/snippet}
+
+{#snippet sortButton(value: 'recent' | 'az', text: string)}
+	<button
+		aria-pressed={offlineSort === value}
+		onclick={() => (offlineSort = value)}
+		class="min-h-11 border-b-2 sm:min-h-0 sm:py-1 {offlineSort === value
+			? 'border-accent font-semibold text-fg'
+			: 'border-transparent text-fg2 hover:text-fg'}">{text}</button
+	>
 {/snippet}
 
 {#if auth.isValid}
 	<div class="min-h-screen bg-page text-fg">
 		<Header />
 
-		<main class="px-8 py-8">
-			<div class="mb-6 flex items-center justify-between">
-				<h1 class="flex items-baseline gap-3 text-3xl font-black">
-					Live now
-					<span class="text-base font-normal text-fg2">
-						{liveFollowed.length} of {followed.length} followed channels &middot; refreshed {refreshedSecondsAgo}s
-						ago
-					</span>
-				</h1>
-				<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
-					<button
-						onclick={() => (groupByLabel = !groupByLabel)}
-						class="px-3 py-1.5 {groupByLabel
-							? 'bg-fg text-page'
-							: 'text-fg3 hover:text-fg2'}">Group by label</button
-					>
+		<main class="px-4 py-6 sm:px-8 sm:py-8">
+			<div class="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+				<div class="min-w-0">
+					<h1 class="text-2xl font-bold">Live now</h1>
+					<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg2">
+						{#if loaded && followed.length}
+							<p>
+								{liveFollowed.length} of {followed.length} followed channel{followed.length === 1
+									? ''
+									: 's'}{#if lastRefreshedAt !== null}
+									&middot; refreshed {refreshedSecondsAgo}s ago{/if}
+							</p>
+						{/if}
+						<div role="status">
+							{#if refreshFailed}
+								<button
+									onclick={refreshFollowed}
+									class="flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 hover:bg-skel2 sm:min-h-0"
+								>
+									<span class="h-1.5 w-1.5 rounded-full bg-danger"></span>
+									{loaded ? "Couldn't refresh — try again" : "Couldn't load your channels — try again"}
+								</button>
+							{:else if !loaded}
+								<p>Loading followed channels…</p>
+							{/if}
+						</div>
+					</div>
 				</div>
+				{#if loaded && followed.length}
+					<label
+						class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-fg2 hover:text-fg sm:min-h-0"
+					>
+						<input type="checkbox" bind:checked={groupByLabel} class="accent-accent" />
+						Group by label
+					</label>
+				{/if}
 			</div>
+
+			{#if !loaded && !refreshFailed}
+				<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5" aria-hidden="true">
+					{#each { length: 4 } as _}
+						<div class="overflow-hidden rounded border border-line2 bg-panel">
+							<div class="aspect-video bg-skel motion-safe:animate-pulse"></div>
+							<div class="flex flex-col gap-2 p-3">
+								<div class="h-3.5 w-4/5 rounded bg-skel"></div>
+								<div class="h-3.5 w-1/2 rounded bg-skel"></div>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else if loaded && !followed.length}
+				<p class="text-sm text-fg2">
+					You don't follow any channels yet. Search for a channel and press Follow on its page.
+				</p>
+			{:else if loaded && !liveFollowed.length}
+				<p class="text-sm text-fg2">None of your followed channels are live right now.</p>
+			{/if}
 
 			{#if liveFollowed.length}
 				{#each groupsOf(liveFollowed) as [label, channels] (label?.id ?? '')}
-					{@render groupHeading(label)}
-					<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+					{@render groupHeading(label, 'h2')}
+					<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
 						{#each channels as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
 							<a
 								href="/{channel}"
-								class="group flex flex-col overflow-hidden rounded border-2 border-line bg-panel"
+								class="group flex flex-col overflow-hidden rounded border border-line2 bg-panel"
 							>
 								<div class="relative aspect-video w-full bg-skel">
 									{#if thumbnail_url}
-										<img src={thumbnail_url} alt="" class="h-full w-full object-cover" />
+										<img
+											src={thumbnail_url}
+											alt=""
+											width="440"
+											height="248"
+											class="h-full w-full object-cover"
+										/>
 									{/if}
+									<!-- hidden from AT: the section already says live, and a ticking uptime would change the link name every second -->
 									<span
+										aria-hidden="true"
 										class="absolute left-2 top-2 rounded bg-accent px-1.5 py-0.5 text-xs font-bold uppercase text-page"
 										>Live</span
 									>
 									{#if started_at}
 										<span
+											aria-hidden="true"
 											class="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white"
 											>{formatUptime(started_at, now)}</span
 										>
 									{/if}
 								</div>
-								<div class="flex flex-col gap-1 p-3">
+								<div class="flex min-w-0 flex-col gap-1 p-3">
 									{#if title}
-										<p class="line-clamp-2 text-sm font-semibold">{title}</p>
+										<p class="line-clamp-2 break-words text-sm font-semibold group-hover:text-accent">
+											{title}
+										</p>
 									{/if}
-									<p class="text-sm text-fg2">
+									<p class="truncate text-sm text-fg2">
 										{channel}{#if game}
 											&middot; {game}{/if}
 									</p>
 									{#if viewers !== null}
 										<p class="text-xs font-semibold text-accent">
-											{formatViewers(viewers)}
+											{formatViewers(viewers)} viewers
 										</p>
 									{/if}
-									{#if labels.length}{@render chips(labels)}{/if}
+									{#if labels.length}{@render labelDots(labels)}{/if}
 								</div>
 							</a>
 						{/each}
@@ -213,45 +295,43 @@
 			{/if}
 
 			{#if offlineFollowed.length}
-				<div class="mt-10 border-t-2 border-line pt-6">
-					<div class="mb-4 flex items-center justify-between">
-						<h2 class="flex items-baseline gap-3 text-2xl font-black">
-							Offline
-							<span class="text-base font-normal text-fg2">
+				<div class="mt-10 border-t border-line2 pt-6">
+					<div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+						<div>
+							<h2 class="text-xl font-bold">Offline</h2>
+							<p class="mt-1 text-sm text-fg2">
 								{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
-							</span>
-						</h2>
-						<div class="flex overflow-hidden rounded border-2 border-line text-sm font-medium">
-							<button
-								onclick={() => (offlineSort = 'recent')}
-								class="px-3 py-1.5 {offlineSort === 'recent'
-									? 'bg-fg text-page'
-									: 'text-fg3 hover:text-fg2'}">Recently on</button
-							>
-							<button
-								onclick={() => (offlineSort = 'az')}
-								class="border-l-2 border-line px-3 py-1.5 {offlineSort === 'az'
-									? 'bg-fg text-page'
-									: 'text-fg3 hover:text-fg2'}">A&ndash;Z</button
-							>
+							</p>
+						</div>
+						<div role="group" aria-label="Sort offline channels" class="flex gap-4 text-sm font-medium">
+							{@render sortButton('recent', 'Recently on')}
+							{@render sortButton('az', 'A–Z')}
 						</div>
 					</div>
 					{#each groupsOf(sortedOfflineFollowed) as [label, channels] (label?.id ?? '')}
-						{@render groupHeading(label)}
-						<div class="grid grid-cols-2 sm:grid-cols-5">
+						{@render groupHeading(label, 'h3')}
+						<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
 							{#each channels as { channel, labels, thumbnail_url }}
 								<a
 									href="/{channel}"
-									class="flex items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
+									class="flex min-w-0 items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
 								>
 									{#if thumbnail_url}
-										<img src={thumbnail_url} alt="" class="h-9 w-9 rounded object-cover" />
+										<img
+											src={thumbnail_url}
+											alt=""
+											width="36"
+											height="36"
+											loading="lazy"
+											decoding="async"
+											class="h-9 w-9 shrink-0 rounded-full object-cover"
+										/>
 									{:else}
-										<div class="h-9 w-9 rounded bg-skel"></div>
+										<div class="h-9 w-9 shrink-0 rounded-full bg-skel"></div>
 									{/if}
 									<div class="min-w-0">
-										<span class="font-semibold">{channel}</span>
-										{#if labels.length}{@render chips(labels)}{/if}
+										<span class="block truncate font-semibold">{channel}</span>
+										{#if labels.length}{@render labelDots(labels)}{/if}
 									</div>
 								</a>
 							{/each}

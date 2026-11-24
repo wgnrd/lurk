@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import { channelFrom } from '$lib/format';
 
@@ -21,7 +22,13 @@
 		>streamwatch<span class="text-accent">.</span></a
 	>
 	<nav class="hidden items-center gap-6 text-sm font-medium sm:flex">
-		<a href="/" class="border-b-2 border-danger pb-4 -mb-4 pt-1">Home</a>
+		<a
+			href="/"
+			aria-current={page.url.pathname === '/' ? 'page' : undefined}
+			class="-mb-4 border-b-2 pb-4 pt-1 {page.url.pathname === '/'
+				? 'border-accent'
+				: 'border-transparent text-fg2 hover:text-fg'}">Home</a
+		>
 	</nav>
 	<form onsubmit={(e) => (e.preventDefault(), search())} class="ml-auto max-w-sm flex-1">
 		<input
