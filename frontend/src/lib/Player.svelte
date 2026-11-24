@@ -160,6 +160,8 @@
 			video.addEventListener('error', onVideoError);
 			video.addEventListener('playing', onPlaying);
 			video.addEventListener('loadeddata', onPlaying);
+			// already playing: its playing/loadeddata events fired before the swap
+			loading = false;
 			loadQualities();
 			return;
 		}
