@@ -189,8 +189,7 @@
 							<p>
 								{liveFollowed.length} of {followed.length} followed channel{followed.length === 1
 									? ''
-									: 's'}{#if lastRefreshedAt !== null}
-									&middot; refreshed {refreshedSecondsAgo}s ago{/if}
+									: 's'}{#if lastRefreshedAt !== null}{' '}&middot; refreshed {refreshedSecondsAgo}s ago{/if}
 							</p>
 						{/if}
 						<div role="status">
@@ -278,8 +277,7 @@
 										</p>
 									{/if}
 									<p class="truncate text-sm text-fg2">
-										{channel}{#if game}
-											&middot; {game}{/if}
+										{channel}{#if game}{' '}&middot; {game}{/if}
 									</p>
 									{#if viewers !== null}
 										<p class="text-xs font-semibold text-accent">
