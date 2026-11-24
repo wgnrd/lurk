@@ -62,8 +62,24 @@ export function textOn(hex: string): string {
 	return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#000' : '#fff';
 }
 
-/** Asks for notification permission; must be called from a user gesture. No-op if already decided. */
-export function requestNotificationPermission() {
-	if (typeof Notification !== 'undefined' && Notification.permission === 'default')
-		Notification.requestPermission();
+/** Asks for notification permission; must be called from a user gesture. No-op (undefined) if already decided. */
+export function requestNotificationPermission(): Promise<NotificationPermission> | undefined {
+	return typeof Notification !== 'undefined' && Notification.permission === 'default'
+		? Notification.requestPermission()
+		: undefined;
+}
+
+/** Channels live in `next` that were followed and offline in `prev`; an empty `prev` (first load) yields none. */
+export function newlyLive<T extends { channel: string; is_live: boolean }>(prev: T[], next: T[]): T[] {
+	const wasOffline = new Set(prev.filter((c) => !c.is_live).map((c) => c.channel));
+	return next.filter((c) => c.is_live && wasOffline.has(c.channel));
+}
+
+/** Sort comparator: most recent last broadcast first, channels without one last. */
+export function byLastLive(
+	a: { last_broadcast: { started_at: string } | null },
+	b: { last_broadcast: { started_at: string } | null }
+): number {
+	const t = (c: typeof a) => Date.parse(c.last_broadcast?.started_at ?? '') || 0;
+	return t(b) - t(a);
 }

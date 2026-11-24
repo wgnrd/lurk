@@ -16,8 +16,12 @@
 	let {
 		channel,
 		quality = $bindable(auth.user?.default_quality || 'best'),
-		theater = $bindable(false)
-	}: { channel: string; quality?: string; theater?: boolean } = $props();
+		theater = $bindable(false),
+		// one of several players (multiview): shortcuts act only while focus is inside this player, no theater
+		tile = false,
+		// start muted (read once on mount; the native controls take over after that)
+		muted = false
+	}: { channel: string; quality?: string; theater?: boolean; tile?: boolean; muted?: boolean } = $props();
 
 	let video: HTMLVideoElement;
 	let container: HTMLDivElement;
@@ -38,6 +42,8 @@
 	let qualities = $state<string[]>([]);
 
 	function play() {
+		// the qualities fetch can resolve after this player was removed (multiview tile, channel switch)
+		if (!video) return;
 		error = false;
 		loading = true;
 		elapsed = 0;
@@ -79,7 +85,7 @@
 		play();
 	}
 
-	const SHORTCUTS: [string, string][] = [
+	const ALL_SHORTCUTS: [string, string][] = [
 		['Space / k', 'Play / pause'],
 		['m', 'Mute'],
 		['↑ / ↓', 'Volume'],
@@ -90,6 +96,7 @@
 		['[ / ]', 'Lower / higher quality'],
 		['?', 'This help']
 	];
+	let SHORTCUTS = $derived(tile ? ALL_SHORTCUTS.filter(([k]) => k !== 't') : ALL_SHORTCUTS);
 
 	function togglePip() {
 		if (error || loading) return;
@@ -111,6 +118,7 @@
 	function onKeydown(e: KeyboardEvent) {
 		const t = e.target as HTMLElement;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (tile && !container.contains(t)) return;
 		if (t.closest('input, select, textarea, [contenteditable]')) return;
 		// Space must still activate a focused button, link or disclosure
 		if (e.key === ' ' && t.closest('button, a, summary, [role=button]')) return;
@@ -122,7 +130,7 @@
 			arrowup: () => (video.volume = Math.min(1, video.volume + 0.05)),
 			arrowdown: () => (video.volume = Math.max(0, video.volume - 0.05)),
 			f: () => (document.fullscreenElement ? document.exitFullscreen() : container.requestFullscreen()),
-			t: () => (theater = !theater),
+			t: () => !tile && (theater = !theater),
 			i: togglePip,
 			l: () => video.buffered.length && (video.currentTime = video.buffered.end(video.buffered.length - 1)),
 			'[': () => stepQuality(-1),
@@ -168,6 +176,7 @@
 		video.addEventListener('error', onVideoError);
 		video.addEventListener('playing', onPlaying);
 		video.addEventListener('loadeddata', onPlaying);
+		video.muted = muted;
 		loadQualities().then(() => {
 			const preferred = auth.user?.default_quality;
 			if (preferred && qualities.includes(preferred)) quality = preferred;
@@ -212,7 +221,7 @@
 
 <!-- persistent live region: announces on change only (retryIn updates per retry, not per second) -->
 <div class="sr-only" role="status" aria-live="polite">
-	{error ? `Can't reach the stream. Retrying in ${retryIn} seconds.` : loading ? 'Starting stream' : ''}
+	{tile && (error || loading) ? `${channel}: ` : ''}{error ? `Can't reach the stream. Retrying in ${retryIn} seconds.` : loading ? 'Starting stream' : ''}
 </div>
 
 <div bind:this={container} class="relative h-full w-full bg-black">
@@ -225,7 +234,7 @@
 			bind:value={quality}
 			onchange={onQualityChange}
 			aria-label="Quality"
-			class="rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 wide:min-h-0"
+			class="max-w-24 rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 min-h-11 wide:max-w-none wide:min-h-0"
 		>
 			{#each qualities as q (q)}
 				<option value={q}>{q}</option>
@@ -254,7 +263,7 @@
 	>
 		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
 			{#each SHORTCUTS as [k, d] (k)}
-				<dt class="font-mono text-fg3">{k}</dt>
+				<dt class="font-mono text-neutral-400">{k}</dt>
 				<dd>{d}</dd>
 			{/each}
 		</dl>
@@ -263,7 +272,8 @@
 	{#if error}
 		<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-sm text-neutral-300">
 			<p class="text-base font-semibold text-neutral-100">Can't reach the stream</p>
-			<p class="max-w-sm">The channel may be offline, or your streamwatch backend may be down. Retrying in {retryIn}s.</p>
+			<!-- a tile is too short for the explanation; keep the countdown -->
+			<p class="max-w-sm">{#if !tile}The channel may be offline, or your streamwatch backend may be down.{' '}{/if}Retrying in {retryIn}s.</p>
 			<button onclick={retryNow} class="min-h-11 rounded border border-neutral-600 px-4 py-2 text-neutral-100 hover:bg-neutral-800">Retry now</button>
 		</div>
 	{:else if loading}
