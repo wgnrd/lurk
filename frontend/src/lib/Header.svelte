@@ -41,7 +41,7 @@
 		<details class="relative shrink-0">
 			<summary class="flex cursor-pointer list-none items-center gap-2">
 				<span
-					class="flex h-8 w-8 items-center justify-center rounded bg-fg text-xs font-bold text-page"
+					class="flex h-8 w-8 items-center justify-center rounded-full bg-fg text-xs font-bold text-page"
 					>{(auth.user?.email ?? '??').split('@')[0].slice(0, 2).toUpperCase()}</span
 				>
 				<span class="hidden text-sm sm:inline">{auth.user?.email?.split('@')[0]}</span>
