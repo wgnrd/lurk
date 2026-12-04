@@ -357,47 +357,80 @@
 			</div>
 		</header>
 
-		<main class="flex-1 px-4 py-14 sm:px-8 sm:py-24">
-			<div class="mx-auto max-w-3xl">
-				<h1 class="text-4xl font-bold leading-tight tracking-tight sm:text-6xl sm:leading-none">
-					Watch Twitch<br />through your own box.
+		<main class="flex flex-1 flex-col justify-center px-4 py-14 sm:px-8 sm:py-24">
+			<form onsubmit={(e) => (e.preventDefault(), watch())} class="mx-auto w-full max-w-5xl">
+				<h1 class="display">
+					<span class="block">Watch</span>
+					<span class="slot {inputInvalid ? 'invalid' : ''} {inputValue.length > 14 ? 'long' : ''}">
+						<input
+							bind:value={inputValue}
+							oninput={() => (inputInvalid = false)}
+							aria-invalid={inputInvalid}
+							aria-label="Channel name or twitch.tv URL"
+							aria-describedby="watch-hint"
+							autocomplete="off"
+							spellcheck="false"
+							class="field"
+						/>
+						{#if !inputValue}
+							<span class="ghost" aria-hidden="true"
+								><span class="roll"><span>your favourite streamer</span><span>twitch.tv/hexline</span><span>any channel</span><span>your favourite streamer</span></span></span
+							>
+						{/if}
+					</span>
+					<span class="block text-fg2">through your own box.</span>
 				</h1>
-				<p class="mt-5 max-w-xl text-base leading-relaxed text-fg2 sm:text-lg">
-					No ads, no tracking, no account required to watch. Search any channel and streamwatch
-					pulls it straight through your node.
-				</p>
-
-				<form
-					onsubmit={(e) => (e.preventDefault(), watch())}
-					class="mt-10 flex max-w-2xl overflow-hidden rounded border bg-field {inputInvalid
-						? 'border-danger'
-						: 'border-line2 focus-within:border-line'}"
-				>
-					<input
-						bind:value={inputValue}
-						oninput={() => (inputInvalid = false)}
-						aria-invalid={inputInvalid}
-						placeholder="Channel name or twitch.tv URL"
-						aria-label="Channel name or twitch.tv URL"
-						aria-describedby="watch-hint"
-						autocomplete="off"
-						spellcheck="false"
-						class="min-w-0 flex-1 bg-transparent px-4 py-4 text-base text-fg outline-none sm:px-5 sm:text-lg"
-					/>
-					<button type="submit" class="bg-accent px-5 font-bold text-page hover:opacity-90 sm:px-8">
-						Watch
+				<div class="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between">
+					<div class="flex flex-col gap-1">
+						<p class="text-base text-fg sm:text-lg">No ads, no tracking, no account required to watch.</p>
+						<p id="watch-hint" aria-live="polite" class="text-sm {inputInvalid ? 'text-danger' : 'text-fg2'}">
+							{#if inputInvalid}
+								That isn't a channel name or twitch.tv link. Channel names use only letters, numbers
+								and underscores.
+							{:else}
+								Paste a link like <span class="font-semibold text-fg">twitch.tv/hexline</span> or
+								just type the channel name.
+							{/if}
+						</p>
+					</div>
+					<button type="submit" class="min-h-12 shrink-0 rounded bg-accent px-6 text-base font-bold text-page hover:opacity-90">
+						{channelFrom(inputValue) ? `Watch ${channelFrom(inputValue)}` : 'Watch'}
 					</button>
-				</form>
-				<p id="watch-hint" aria-live="polite" class="mt-3 text-sm {inputInvalid ? 'text-danger' : 'text-fg2'}">
-					{#if inputInvalid}
-						That isn't a channel name or twitch.tv link. Channel names use only letters, numbers
-						and underscores.
-					{:else}
-						Paste a link like <span class="font-semibold text-fg">twitch.tv/hexline</span> or
-						just type the channel name.
-					{/if}
-				</p>
-			</div>
+				</div>
+			</form>
 		</main>
 	</div>
 {/if}
+
+<style>
+	/* the headline carries the search field; it types at display size */
+	.display { font-size: clamp(2.5rem, 8.5vw, 6rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+	/* a real field box at display size; fixed height so nothing shifts when text shrinks */
+	.slot { --h: 1.3em; position: relative; display: flex; align-items: center; height: var(--h); margin: 0.1em 0 0.14em; padding: 0 0.22em; overflow: hidden;
+		border: 1px solid var(--line2); border-radius: 4px; background: var(--field); cursor: text;
+		transition: border-color 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+	.slot:hover { border-color: var(--line); }
+	.slot:focus-within { border-color: var(--accent); }
+	.slot.invalid { border-color: var(--danger); }
+	/* pasted URLs drop to a size that fits, so the start doesn't scroll away */
+	.slot.long .field { font-size: 0.55em; }
+	.field { display: block; width: 100%; padding: 0; background: transparent; color: var(--accent); font: inherit; line-height: var(--h); letter-spacing: inherit; outline: none; caret-color: var(--accent); }
+
+	/* rolling example text while the field is empty; each line gets the full box height so descenders never spill into view */
+	.ghost { position: absolute; top: 0; left: 0.22em; right: 0.22em; height: var(--h); overflow: hidden; pointer-events: none; color: var(--fg3); opacity: 0.6; }
+	.roll { display: flex; flex-direction: column; animation: roll 9s cubic-bezier(0.83, 0, 0.17, 1) infinite; }
+	.roll > span { display: block; height: var(--h); line-height: var(--h); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	@keyframes roll {
+		0%, 28% { transform: translateY(0); }
+		33%, 61% { transform: translateY(-25%); }
+		66%, 94% { transform: translateY(-50%); }
+		100% { transform: translateY(-75%); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.roll { animation: none; }
+	}
+	/* narrow screens: smaller example text so the longest one fits; --h re-resolves at this size */
+	@media (max-width: 639px) {
+		.ghost { font-size: 0.62em; --h: calc(1.3em / 0.62); }
+	}
+</style>

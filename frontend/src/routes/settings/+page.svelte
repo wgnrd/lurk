@@ -54,7 +54,43 @@
 	let labelError = $state('');
 	let labelBusy = $state(false);
 	let confirmingDelete = $state<string | null>(null);
-	let addButton = $state<HTMLButtonElement>();
+	let addButton = $state<HTMLElement>();
+	let newName = $state('');
+	// Catppuccin names for suggestedColors, same order
+	const colorNames = ['Red', 'Peach', 'Yellow', 'Green', 'Teal', 'Sky', 'Blue', 'Lavender', 'Mauve', 'Pink'];
+
+	async function createLabel(e: SubmitEvent) {
+		e.preventDefault();
+		const name = newName.trim();
+		if (!auth.user || labelBusy || !name) return;
+		labelBusy = true;
+		labelError = '';
+		try {
+			const label = await pb
+				.collection('labels')
+				.create<Label>({ user: auth.user.id, name, color: nextColor(labels) });
+			labels.push(label);
+			labels.sort((a, b) => a.name.localeCompare(b.name));
+			newName = '';
+		} catch {
+			labelError = `Couldn't add “${name}”. Try again.`;
+		} finally {
+			labelBusy = false;
+		}
+	}
+
+	async function setColor(label: Label, color: string) {
+		if (color === label.color) return;
+		const prev = label.color;
+		label.color = color;
+		labelError = '';
+		try {
+			await pb.collection('labels').update(label.id, { color });
+		} catch {
+			label.color = prev;
+			labelError = `Couldn't save “${label.name}”. Try again.`;
+		}
+	}
 
 	async function loadLabels() {
 		labelsState = 'loading';
@@ -70,24 +106,6 @@
 	$effect(() => {
 		if (userId) loadLabels();
 	});
-
-	async function addLabel() {
-		if (!auth.user || labelBusy) return;
-		labelBusy = true;
-		labelError = '';
-		try {
-			const label = await pb
-				.collection('labels')
-				.create<Label>({ user: auth.user.id, name: 'New label', color: nextColor(labels) });
-			labels.push(label);
-			await tick();
-			(document.getElementById(`label-name-${label.id}`) as HTMLInputElement | null)?.select();
-		} catch {
-			labelError = "Couldn't add a label. Try again.";
-		} finally {
-			labelBusy = false;
-		}
-	}
 
 	/** Saves one field from its input. State changes only once PocketBase accepts; otherwise the input shows the stored value again. */
 	async function saveLabel(label: Label, field: 'name' | 'color', input: HTMLInputElement) {
@@ -217,7 +235,7 @@
 					</div>
 				</div>
 
-				<form onsubmit={(e) => (e.preventDefault(), save())} class="divide-y divide-line2">
+				<form id="settings-form" onsubmit={(e) => (e.preventDefault(), save())} class="divide-y divide-line2">
 					<div class={row}>
 						{@render text(
 							'default_quality',
@@ -303,41 +321,30 @@
 						})}
 					</div>
 
-					<div class="flex py-5 sm:justify-end">
-						<button
-							type="submit"
-							disabled={saving}
-							class="min-h-11 rounded bg-accent px-4 text-sm font-bold text-page hover:opacity-90 disabled:opacity-60 sm:min-h-0 sm:py-2.5"
-						>
-							{saving ? 'Saving…' : 'Save changes'}
-						</button>
-					</div>
 				</form>
 
 				<!-- outside the form: label edits save on their own, and Enter in a name must not submit the settings -->
-				<section aria-labelledby="labels-heading" class="border-t border-line2 pt-6">
-					<h2 id="labels-heading" class="text-base font-bold">Channel labels</h2>
-					<p class="mt-1 text-sm text-fg2 sm:max-w-md">
-						Optional tags for followed channels. Assign or create them from a channel's page. Changes save
-						immediately.
-					</p>
-
-					{#if labelsState === 'loading'}
-						<p class="mt-4 text-sm text-fg2">Loading labels…</p>
-					{:else if labelsState === 'failed'}
-						<button
-							type="button"
-							onclick={loadLabels}
-							class="mt-4 flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 text-sm text-fg2 hover:bg-skel2 sm:min-h-0"
+				<section aria-labelledby="labels-heading" class="border-t border-line2 py-5">
+					<details class="group">
+						<summary
+							class="flex cursor-pointer list-none items-start justify-between gap-4 [&::-webkit-details-marker]:hidden"
 						>
-							<span class="h-1.5 w-1.5 rounded-full bg-danger"></span>
-							Couldn't load your labels — try again
-						</button>
-					{:else}
-						<details class="group mt-4 max-w-md">
-							<summary
-								class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-medium text-fg2 hover:text-fg sm:min-h-0 [&::-webkit-details-marker]:hidden"
-							>
+							<div class="min-w-0 sm:max-w-md">
+								<h2 id="labels-heading" class="text-sm font-medium">Channel labels</h2>
+								<p class="mt-1 text-sm text-fg2">
+									Optional tags for followed channels. Assign or create them from a channel's page. Changes
+									save immediately.
+								</p>
+							</div>
+							<span class="flex min-h-11 shrink-0 items-center gap-2 text-sm text-fg2 group-hover:text-fg sm:min-h-0">
+								{#if labelsState === 'ready'}
+									<span class="flex gap-1" aria-hidden="true">
+										{#each labels.slice(0, 5) as l (l.id)}
+											<span class="h-2 w-2 rounded-full" style:background={l.color}></span>
+										{/each}
+									</span>
+									{labels.length} label{labels.length === 1 ? '' : 's'}
+								{/if}
 								<svg
 									aria-hidden="true"
 									viewBox="0 0 16 16"
@@ -346,87 +353,76 @@
 									stroke-width="2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									class="h-3 w-3 group-open:rotate-90 motion-safe:transition-transform"
+									class="h-3.5 w-3.5 group-open:rotate-90 motion-safe:transition-transform"
 									><path d="M6 3.5 10.5 8 6 12.5" /></svg
 								>
-								{labels.length} label{labels.length === 1 ? '' : 's'}
-								<span class="flex gap-1" aria-hidden="true">
-									{#each labels as l (l.id)}
-										<span class="h-2.5 w-2.5 rounded-full" style:background={l.color}></span>
+							</span>
+						</summary>
+						{#if labelsState === 'loading'}
+							<p class="mt-4 text-sm text-fg2">Loading labels…</p>
+						{:else if labelsState === 'failed'}
+							<button
+								type="button"
+								onclick={loadLabels}
+								class="mt-4 flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 text-sm text-fg2 hover:bg-skel2 sm:min-h-0"
+							>
+								<span class="h-1.5 w-1.5 rounded-full bg-danger"></span>
+								Couldn't load your labels — try again
+							</button>
+						{:else}
+							<div class="mt-4 flex max-w-md flex-col gap-2">
+								<form onsubmit={createLabel} class="flex items-center gap-2 rounded border border-line2 bg-field pr-1">
+									<span class="ml-3 h-2.5 w-2.5 shrink-0 rounded-full" style:background={nextColor(labels)} aria-hidden="true"></span>
+									<input bind:this={addButton} bind:value={newName} maxlength="32" placeholder="New label" aria-label="New label name"
+										class="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-fg3 sm:min-h-0 sm:text-sm" />
+									<button type="submit" disabled={labelBusy || !newName.trim()}
+										class="min-h-11 shrink-0 rounded px-3 text-sm font-medium text-fg2 hover:bg-field hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent sm:min-h-0 sm:py-1.5">Add</button>
+								</form>
+								<ul class="flex flex-col gap-1">
+									{#each labels as label (label.id)}
+										<li>
+											{#if confirmingDelete === label.id}
+												<div class="flex flex-wrap items-center gap-2 py-2">
+													<p class="min-w-0 flex-1 text-sm">Delete “{label.name}” from all your channels?</p>
+													<div class="flex gap-2">
+														<button type="button" onclick={() => deleteLabel(label)} disabled={labelBusy}
+															class="min-h-11 rounded border border-line2 px-3 text-sm font-medium text-fg2 hover:bg-field disabled:opacity-60 sm:min-h-0 sm:py-1.5">Delete</button>
+														<button type="button" id="cancel-delete-{label.id}" onclick={() => cancelDelete(label)}
+															class="min-h-11 rounded px-3 text-sm font-medium text-fg2 hover:bg-field sm:min-h-0 sm:py-1.5">Cancel</button>
+													</div>
+												</div>
+											{:else}
+												<div class="flex items-center gap-1">
+													<details class="pop relative shrink-0">
+														<summary class="dotbtn" aria-label="Color for {label.name}" style:--c={label.color}></summary>
+														<div class="popover">
+															<div role="radiogroup" aria-label="Color for {label.name}" class="flex flex-wrap gap-1">
+																{#if !suggestedColors.includes(label.color)}
+																	<button type="button" role="radio" aria-checked="true" aria-label="Current color" class="pal" style:--c={label.color}></button>
+																{/if}
+																{#each suggestedColors as c, i (c)}
+																	<button type="button" role="radio" aria-checked={label.color === c} aria-label={colorNames[i]} title={colorNames[i]}
+																		onclick={(e) => { setColor(label, c); e.currentTarget.closest('details')?.removeAttribute('open'); }} class="pal" style:--c={c}></button>
+																{/each}
+															</div>
+														</div>
+													</details>
+													<input id="label-name-{label.id}" value={label.name}
+														onchange={(e) => saveLabel(label, 'name', e.currentTarget)}
+														onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+														maxlength="32" aria-label="Name of {label.name}" class="quiet min-h-11 min-w-0 flex-1 sm:min-h-0" />
+													<button type="button" id="delete-{label.id}" onclick={() => askDelete(label)} aria-label="Delete {label.name}" title="Delete"
+														class="flex min-h-11 min-w-11 items-center justify-center rounded text-fg3 hover:bg-field hover:text-fg sm:min-h-8 sm:min-w-8"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 8.5h6.6l.7-8.5" /></svg></button>
+												</div>
+											{/if}
+										</li>
 									{/each}
-								</span>
-							</summary>
-							<div class="mt-3 flex flex-col gap-2">
-								{#if !labels.length}
-									<p class="text-sm text-fg2">No labels yet.</p>
-								{/if}
-								{#each labels as label (label.id)}
-									<div class="flex flex-wrap items-center gap-2">
-										{#if confirmingDelete === label.id}
-											<p class="min-w-0 flex-1 text-sm">Delete “{label.name}” from all your channels?</p>
-											<div class="flex gap-2">
-												<button
-													type="button"
-													onclick={() => deleteLabel(label)}
-													disabled={labelBusy}
-													class="min-h-11 rounded border border-line2 px-3 text-sm font-medium text-fg2 hover:bg-field disabled:opacity-60 sm:min-h-0 sm:py-1.5"
-													>Delete</button
-												>
-												<button
-													type="button"
-													id="cancel-delete-{label.id}"
-													onclick={() => cancelDelete(label)}
-													class="min-h-11 rounded px-3 text-sm font-medium text-fg2 hover:bg-field sm:min-h-0 sm:py-1.5"
-													>Cancel</button
-												>
-											</div>
-										{:else}
-											<input
-												type="color"
-												list="suggested-colors"
-												value={label.color}
-												onchange={(e) => saveLabel(label, 'color', e.currentTarget)}
-												aria-label="Color for {label.name}"
-												class="h-11 w-11 shrink-0 cursor-pointer rounded border border-line2 bg-field sm:h-9 sm:w-9"
-											/>
-											<input
-												id="label-name-{label.id}"
-												value={label.name}
-												onchange={(e) => saveLabel(label, 'name', e.currentTarget)}
-												maxlength="32"
-												aria-label="Rename {label.name}"
-												class="{field} min-h-11 min-w-0 flex-1 sm:min-h-0"
-											/>
-											<button
-												type="button"
-												id="delete-{label.id}"
-												onclick={() => askDelete(label)}
-												aria-label="Delete {label.name}"
-												class="min-h-11 rounded px-2 text-sm text-fg2 hover:bg-field hover:text-fg sm:min-h-0 sm:py-1.5"
-												>Delete</button
-											>
-										{/if}
-									</div>
-								{/each}
-								<button
-									type="button"
-									bind:this={addButton}
-									onclick={addLabel}
-									disabled={labelBusy}
-									class="min-h-11 self-start rounded border border-line2 px-3 text-sm font-medium text-fg2 hover:bg-field disabled:opacity-60 sm:min-h-0 sm:py-1.5"
-									>Add label</button
-								>
+								</ul>
 							</div>
-							<!-- suggestions show inside the native color picker (Chromium; others ignore it) -->
-							<datalist id="suggested-colors">
-								{#each suggestedColors as c (c)}
-									<option value={c}></option>
-								{/each}
-							</datalist>
-						</details>
-					{/if}
+						{/if}
+					</details>
 
-					<div role="alert" class="mt-3">
+					<div role="alert" class="mt-3 empty:mt-0">
 						{#if labelError}
 							<p class="flex items-center gap-1.5 text-sm">
 								<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-danger"></span>{labelError}
@@ -434,6 +430,18 @@
 						{/if}
 					</div>
 				</section>
+
+				<!-- outside the form so it can sit last; form= still submits the settings above -->
+				<div class="flex border-t border-line2 py-5 sm:justify-end">
+					<button
+						type="submit"
+						form="settings-form"
+						disabled={saving}
+						class="min-h-11 rounded bg-accent px-4 text-sm font-bold text-page hover:opacity-90 disabled:opacity-60 sm:min-h-0 sm:py-2.5"
+					>
+						{saving ? 'Saving…' : 'Save changes'}
+					</button>
+				</div>
 			</div>
 		</main>
 	{:else}
@@ -469,3 +477,34 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	/* palette swatches: a ring marks the current colour */
+	.pal { width: 28px; height: 28px; border-radius: 9999px; background: var(--c); border: 2px solid transparent; outline: none; cursor: pointer; box-shadow: inset 0 0 0 2px var(--page); }
+	.pal[aria-checked='true'], .pal[aria-checked='true']:hover { border-color: var(--fg); }
+	.pal:hover { border-color: var(--line); }
+	.pal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+	/* colour dot that opens the palette popover */
+	.pop > summary { list-style: none; }
+	.pop > summary::-webkit-details-marker { display: none; }
+	.dotbtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 4px; cursor: pointer; }
+	.dotbtn::before { content: ''; width: 14px; height: 14px; border-radius: 9999px; background: var(--c); }
+	.dotbtn:hover, .pop[open] > .dotbtn { background: var(--field); }
+	.dotbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+	.popover { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: 196px; padding: 8px; border: 1px solid var(--line2); border-radius: 4px; background: var(--panel);
+		box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+
+	/* label name reads as text; the field appears on hover and focus */
+	.quiet { border: 1px solid transparent; border-radius: 4px; background: transparent; padding: 6px 8px; font-size: 16px; color: var(--fg); outline: none; }
+	.quiet:hover { border-color: var(--line2); }
+	.quiet:focus { border-color: var(--line); background: var(--field); }
+
+	@media (max-width: 639px) {
+		.pal { width: 40px; height: 40px; }
+	}
+	@media (min-width: 640px) {
+		.dotbtn { width: 32px; height: 32px; }
+		.quiet { font-size: 14px; }
+	}
+</style>
