@@ -141,7 +141,7 @@ components:
 
 streamwatch is a private screening room. The video is the only bright, saturated thing in view; everything around it is soft, low-glare surface that recedes once the stream starts. Video always sits on pure black, framed by a hairline. The surrounding panels are calm Catppuccin tones (Mocha in the dark, Latte in the light) separated by tone rather than by rules, and the chrome speaks in muted text until it is needed.
 
-The channel view is the reference implementation of this system. The project is mid-redesign: home, login, register, settings and multiview still carry an earlier, louder vocabulary (2px dark rules, black-weight headings, hard-edged unrounded buttons, drop-shadowed forms). Treat those as drift to migrate toward the channel view, not as precedent.
+The channel view is the reference implementation of this system. The project is mid-redesign: home, settings and multiview still carry an earlier, louder vocabulary (2px dark rules, black-weight headings, hard-edged unrounded buttons, drop-shadowed forms). Treat those as drift to migrate toward the channel view, not as precedent. Sign-in and sign-up are migrated and share the Auth Panel (see Components).
 
 Density is moderate and touch-aware. In the stacked (portrait and mobile) layout, interactive targets grow to 44px; in the side-by-side `wide` layout they compact back to their natural size, because a desktop viewer is watching and not tapping.
 
@@ -180,7 +180,7 @@ A low-contrast Catppuccin shell (Mocha dark / Latte light) around a black video 
 - **Control Glass** (`video-control`, `video-control-edge`, `video-text`): the player's own buttons (PiP, quality, help). They use fixed neutral greys, not theme tokens, because they always sit on picture.
 
 ### Named Rules
-**The One Light Rule.** Lavender is the only accent. If two lavender things compete in one region, one of them is wrong. Twitch purple is not part of this system; the unused `twitch` Tailwind colour should not be picked up.
+**The One Light Rule.** Lavender is the only accent. If two lavender things compete in one region, one of them is wrong. Twitch purple is not part of this system; the unused `twitch` Tailwind colour should not be picked up. One sanctioned exception: the Auth Panel on sign-in and sign-up uses lavender as a surface. Inside it everything is `page`-coloured, so nothing else lavender competes there; the form beside it keeps lavender for its one primary button.
 
 **The Red Means Broken Rule.** `danger` marks errors and lost connections only. Active tabs and current-page links use lavender (see Navigation).
 
@@ -194,7 +194,8 @@ A low-contrast Catppuccin shell (Mocha dark / Latte light) around a black video 
 **Character:** native and unbranded. The type is whatever the viewer's OS reads best, which suits a self-hosted tool that runs on someone else's box. Hierarchy comes from weight and tone, not from size jumps.
 
 ### Hierarchy
-- **Wordmark** (900, 1.25rem, -0.025em, lowercase): "streamwatch" followed by a lavender full stop. The only place weight 900 belongs.
+- **Wordmark** (900, 1.25rem, -0.025em, lowercase): "streamwatch" followed by a lavender full stop.
+- **Greeting** (900, scaled to its panel via `100cqi / 6`, clamped 2rem–6rem, 0.95, -0.04em, balanced): the Auth Panel greeting only, ending in a 45%-opacity full stop. It is the wordmark's device at poster size, which is why it shares weight 900.
 - **Headline** (700, 1.5rem, 1.33): the channel name on the offline card and page titles.
 - **Title** (700, 1rem, 1.5): the stream title in the info bar, truncated to one line.
 - **Body** (400, 0.875rem, 1.43): chat, metadata lines, popover content. Chat lines wrap at word breaks.
@@ -203,7 +204,7 @@ A low-contrast Catppuccin shell (Mocha dark / Latte light) around a black video 
 - **Numeric** (400, 0.75rem, monospace): uptime and anything else that ticks, so the digits don't jitter.
 
 ### Named Rules
-**The Bold-Not-Black Rule.** Titles are 700 and controls are 500. A heading at 900 outside the wordmark is drift from the old vocabulary.
+**The Bold-Not-Black Rule.** Titles are 700 and controls are 500. A heading at 900 outside the wordmark and the Auth Panel greeting is drift from the old vocabulary.
 
 **The Uppercase Is Live Rule.** Uppercase belongs to the Live badge. Uppercase tracked eyebrows and form labels are legacy, so new work uses sentence-case Subtext.
 
@@ -228,7 +229,7 @@ Flat by default. Depth comes from tone: Base, then Mantle, then Crust, with the 
 - **Lift** (`box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`, Tailwind `shadow`): the "Jump to latest" pill floating over chat.
 
 ### Named Rules
-**The Only-Floaters-Cast Rule.** If it doesn't overlap other content, it has no shadow. Shadowed cards and forms on login, register and the home hero are drift.
+**The Only-Floaters-Cast Rule.** If it doesn't overlap other content, it has no shadow. Shadowed cards and forms on the home hero are drift.
 
 ## Shapes
 
@@ -265,6 +266,9 @@ The Mantle strip directly under the video. A 40px round avatar sits beside the s
 ### Offline Card (signature)
 It fills the video well. The channel's offline image sits at 30% opacity on black, with a centred 80px avatar, Headline name and a status line. The last broadcast appears on a `black/60` panel. All text is white and neutral greys, because it is always on black.
 
+### Auth Panel (signature)
+`frontend/src/lib/AuthLayout.svelte`, shared by sign-in and sign-up. Two columns from `md` (5fr panel, 6fr form): a lavender panel with the small wordmark at the top and, at the bottom, the page's Greeting ("Welcome back." / "Make it yours.") over a one-line blurb in `page` text at 500. The form side sits on the page surface without a card: a Headline-sized `h1`, 48px fields, the primary button, then a hairline and the link to the other page. Below `md` the panel becomes a short band above the form. The single column is `minmax(0, 1fr)` so large text never pushes it wider than the screen.
+
 ### Popover
 Mantle, a 1px Hairline border, 4px corners, Float shadow and Body text. It flips upward when there is no room below. It holds a compact search input at the top and checkbox rows with label dots.
 
@@ -275,12 +279,12 @@ Mantle, a 1px Hairline border, 4px corners, Float shadow and Body text. It flips
 - **Do** use the theme variables (`bg-panel`, `text-fg2`, `border-line2`, …) for all chrome so both themes work automatically.
 - **Do** keep the video well pure black with a 1px Hairline frame, in both themes.
 - **Do** use 1px Hairline (`line2`) as the default border and 4px corners on controls.
-- **Do** keep Lavender for the primary action, Live, the viewer count, focus and active state.
+- **Do** keep Lavender for the primary action, Live, the viewer count, focus and active state, plus the Auth Panel surface.
 - **Do** grow touch targets to 44px in the stacked layout and let them compact at `wide`.
 - **Do** render user-supplied colours through `.uname` so they clamp for contrast.
 
 ### Don't:
-- **Don't** use 2px `border-line` rules, black-weight (900) headings, or unrounded hard-edged buttons. These are the legacy vocabulary still on home, login, register and settings.
+- **Don't** use 2px `border-line` rules, black-weight (900) headings, or unrounded hard-edged buttons. These are the legacy vocabulary still on home and settings.
 - **Don't** put shadows on cards, forms or anything that doesn't float.
 - **Don't** use `danger` red for selection, active tabs or decoration.
 - **Don't** introduce Twitch purple (`#9146FF`) or Twitch branding.
