@@ -323,14 +323,19 @@
 							</details>
 						{/if}
 						{#if auth.isValid}
+							<!-- data-state + :disabled marks an in-flight follow; the pop and ring only play when leaving it, never on page load -->
 							<button
 								onclick={toggleFollow}
 								disabled={followBusy}
-								class="min-h-11 rounded px-3 py-2.5 text-sm font-bold disabled:opacity-60 wide:min-h-0 {followId
-									? 'border border-line2 text-fg2 hover:bg-field'
-									: 'bg-accent text-page hover:opacity-90'}"
+								data-state={followId ? 'Following' : 'Follow'}
+								class="fb min-h-11 rounded border px-3 py-2.5 text-sm font-bold disabled:opacity-60 wide:min-h-0 {followId
+									? 'border-line2 text-fg2 hover:bg-field'
+									: 'border-transparent bg-accent text-page hover:opacity-90'}"
 							>
-								{followId ? 'Following' : 'Follow'}
+								<span class="tally" aria-hidden="true"><span class="tally-fill"></span></span>
+								<!-- the hidden "Following" reserves the width so the button never jumps -->
+								<span class="fb-label"><span class="fb-sizer" aria-hidden="true">Following</span><span>{followId ? 'Following' : 'Follow'}</span></span>
+								<span class="ring" aria-hidden="true"></span>
 							</button>
 						{/if}
 					</div>
@@ -346,3 +351,28 @@
 		</main>
 	</div>
 {/key}
+
+<style>
+	.fb { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+	.fb[data-state='Follow']:disabled { opacity: 1; cursor: progress; }
+	.fb-label { display: inline-grid; justify-items: center; }
+	.fb-label > * { grid-area: 1 / 1; }
+	.fb-sizer { visibility: hidden; }
+
+	/* Tally light: hollow while you can follow, lit once you do */
+	.tally { position: relative; width: 8px; height: 8px; flex: none; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 9999px; }
+	.tally-fill { position: absolute; inset: -1.5px; display: none; border-radius: 9999px; background: var(--accent); }
+	.fb[data-state='Following'] .tally { border-color: transparent; }
+	.fb[data-state='Following'] .tally-fill { display: block; transform: scale(1); transition: transform 520ms cubic-bezier(0.34, 1.9, 0.5, 1); }
+	.fb[data-state='Follow']:disabled .tally-fill { display: block; transform: scale(0.3); background: var(--page); }
+
+	/* One broadcast ring off the whole button, then gone */
+	.ring { position: absolute; inset: -1px; display: none; border: 1px solid var(--accent); border-radius: 4px; pointer-events: none; }
+	.fb[data-state='Follow']:disabled .ring { display: block; opacity: 0.9; transform: scale(1); }
+	.fb[data-state='Following'] .ring { display: block; opacity: 0; transform: scale(1.35, 1.77);
+		transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), opacity 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+	@media (prefers-reduced-motion: reduce) {
+		.fb, .fb * { transition-duration: 0s !important; }
+	}
+</style>
