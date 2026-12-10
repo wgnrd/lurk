@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { pb, authError, type AuthField } from '$lib/pocketbase.svelte';
+	import { pb, authError, getSignupOpen, type AuthField } from '$lib/pocketbase.svelte';
 	import AuthLayout from '$lib/AuthLayout.svelte';
 
 	let email = $state('');
@@ -10,8 +10,11 @@
 	let error = $state('');
 	let invalid = $state<AuthField>();
 	let busy = $state(false);
-	let emailInput: HTMLInputElement;
-	let passwordInput: HTMLInputElement;
+	let signupOpen = $state(true);
+	getSignupOpen().then((open) => (signupOpen = open));
+	// $state: the inputs only exist while sign-up is open
+	let emailInput = $state<HTMLInputElement>();
+	let passwordInput = $state<HTMLInputElement>();
 
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
@@ -31,18 +34,28 @@
 			await pb.collection('users').authWithPassword(email, password);
 			goto('/'); // busy stays on until the page changes, so nothing can resubmit
 		} catch (e) {
+			// sign-up may have closed since the page loaded; then show that instead of an error
+			if (!created && !(signupOpen = await getSignupOpen())) {
+				busy = false;
+				return;
+			}
 			// a retry after a created account would only report "already exists", so say what happened
 			({ message: error, field: invalid } = created
 				? { message: 'Your account was created, but signing in failed. Sign in to continue.' }
 				: authError(e, "Couldn't create the account. Check your details and try again."));
 			busy = false;
 			await tick();
-			(invalid === 'password' ? passwordInput : emailInput).focus();
+			(invalid === 'password' ? passwordInput : emailInput)?.focus();
 		}
 	}
 </script>
 
 <AuthLayout greeting="Make it yours" blurb="Follow channels, sort them with labels and get notified when they go live. Kept on your own box." heading="Sign up">
+	{#if !signupOpen}
+		<p role="status" class="mt-8 rounded border border-line2 px-3 py-2.5 text-sm text-fg">
+			Registration is closed. Ask the owner of this instance to open sign-up or add an account for you.
+		</p>
+	{:else}
 	<form onsubmit={(e) => (e.preventDefault(), register())} class="mt-8 flex flex-col gap-5">
 		<label class="flex flex-col gap-1.5">
 			<span class="text-sm font-medium text-fg2">Email</span>
@@ -110,6 +123,7 @@
 			{busy ? 'Creating account…' : 'Create account'}
 		</button>
 	</form>
+	{/if}
 	{#snippet footer()}
 		Already have an account?
 		<a href="/login" class="ml-1 font-medium text-fg underline underline-offset-4 hover:text-accent">Sign in</a>

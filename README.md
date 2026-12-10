@@ -18,6 +18,18 @@ of the `ports:` mapping if that port is already taken on your machine.)
 That's it — zero configuration. There is nothing to sign up for or set up:
 streamwatch talks to Twitch's public, unauthenticated web APIs directly.
 
+### Accounts and sign-up
+
+Watching needs no account. Accounts add follows, labels and settings.
+
+- The **first account** created on a new instance becomes its **admin**.
+  Upgrading an existing instance makes the oldest account the admin.
+- Admins get an **Admin** section in Settings: turn **Open sign-up** off to
+  stop new registrations (existing accounts keep working), and promote or
+  demote other users. An instance always keeps at least one admin.
+- With sign-up closed, an admin can still add accounts in the PocketBase
+  dashboard at `http://localhost:8090/_/` (as a PocketBase superuser).
+
 To stop:
 
 ```bash

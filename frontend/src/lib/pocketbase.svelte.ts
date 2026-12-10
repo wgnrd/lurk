@@ -14,6 +14,16 @@ pb.authStore.onChange(() => {
 	auth.user = pb.authStore.record;
 });
 
+/** Whether sign-up is open on this instance. Assumes open when it can't tell: PocketBase enforces it anyway. */
+export async function getSignupOpen(): Promise<boolean> {
+	try {
+		const { items } = await pb.collection('instance_settings').getList(1, 1, { requestKey: null });
+		return items[0]?.signup_open ?? true;
+	} catch {
+		return true;
+	}
+}
+
 export type AuthField = 'email' | 'password';
 
 // PocketBase's own messages ("Failed to create record.") hide the reason; name the problem and the fix instead.

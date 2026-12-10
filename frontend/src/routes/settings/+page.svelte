@@ -159,6 +159,63 @@
 		}
 	}
 
+	// Admin section: sign-up switch and user roles, saved immediately like labels
+	type Member = { id: string; email: string; role: string; created: string };
+	let isAdmin = $derived(auth.user?.role === 'admin');
+	let members = $state<Member[]>([]);
+	let instance = $state<{ id: string; signup_open: boolean } | null>(null);
+	let adminState = $state<'loading' | 'ready' | 'failed'>('loading');
+	let adminError = $state('');
+	let adminCount = $derived(members.filter((m) => m.role === 'admin').length);
+
+	async function loadAdmin() {
+		adminState = 'loading';
+		try {
+			const [list, settings] = await Promise.all([
+				pb.collection('users').getFullList<Member>({
+					sort: 'created',
+					fields: 'id,email,role,created',
+					requestKey: null
+				}),
+				pb.collection('instance_settings').getList(1, 1, { requestKey: null })
+			]);
+			members = list;
+			instance = settings.items[0] ? { id: settings.items[0].id, signup_open: settings.items[0].signup_open } : null;
+			adminState = 'ready';
+		} catch {
+			adminState = 'failed';
+		}
+	}
+
+	$effect(() => {
+		if (userId && isAdmin) loadAdmin();
+	});
+
+	async function setSignupOpen(on: boolean) {
+		if (!instance) return;
+		adminError = '';
+		instance.signup_open = on;
+		try {
+			await pb.collection('instance_settings').update(instance.id, { signup_open: on });
+		} catch {
+			instance.signup_open = !on;
+			adminError = "Couldn't change sign-up. Try again.";
+		}
+	}
+
+	async function setRole(member: Member, role: string) {
+		const prev = member.role;
+		adminError = '';
+		member.role = role;
+		try {
+			// on your own record the SDK also updates auth.user, so demoting yourself hides this section
+			await pb.collection('users').update(member.id, { role }, { requestKey: null });
+		} catch {
+			member.role = prev;
+			adminError = `Couldn't change the role of ${member.email}. Try again.`;
+		}
+	}
+
 	let toastTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	async function save() {
@@ -430,6 +487,69 @@
 						{/if}
 					</div>
 				</section>
+
+				{#if isAdmin}
+					<section aria-labelledby="admin-heading" class="border-t border-line2 py-5">
+						<h2 id="admin-heading" class="text-sm font-medium">Admin</h2>
+						<p class="mt-1 text-sm text-fg2">For the whole instance; only admins see this. Changes save immediately.</p>
+						{#if adminState === 'loading'}
+							<p class="mt-4 text-sm text-fg2">Loading…</p>
+						{:else if adminState === 'failed'}
+							<button
+								type="button"
+								onclick={loadAdmin}
+								class="mt-4 flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 text-sm text-fg2 hover:bg-skel2 sm:min-h-0"
+							>
+								<span class="h-1.5 w-1.5 rounded-full bg-danger"></span>
+								Couldn't load the admin settings — try again
+							</button>
+						{:else}
+							{#if instance}
+								<div class={toggleRow}>
+									{@render text(
+										'signup_open',
+										'Open sign-up',
+										'Anyone who can reach this instance can create an account. Existing accounts keep working when it is off.'
+									)}
+									{@render checkbox('signup_open', instance.signup_open, setSignupOpen)}
+								</div>
+							{/if}
+							<h3 class="mt-2 text-sm font-medium">Users</h3>
+							<ul class="mt-2 divide-y divide-line2">
+								{#each members as member (member.id)}
+									{@const lastAdmin = member.role === 'admin' && adminCount === 1}
+									<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+										<div class="min-w-0">
+											<p class="truncate text-sm">
+												{member.email}{#if member.id === userId}<span class="text-fg2">{' '}(you)</span>{/if}
+											</p>
+											<p class="text-xs text-fg2">
+												Joined {member.created.slice(0, 10)}{#if lastAdmin}{' '}&middot; the only admin{/if}
+											</p>
+										</div>
+										<select
+											value={member.role || 'user'}
+											onchange={(e) => setRole(member, e.currentTarget.value)}
+											disabled={lastAdmin}
+											aria-label="Role for {member.email}"
+											class="{field} min-h-11 sm:min-h-0 sm:w-32 disabled:opacity-60"
+										>
+											<option value="user">User</option>
+											<option value="admin">Admin</option>
+										</select>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						<div role="alert" class="mt-3 empty:mt-0">
+							{#if adminError}
+								<p class="flex items-center gap-1.5 text-sm">
+									<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-danger"></span>{adminError}
+								</p>
+							{/if}
+						</div>
+					</section>
+				{/if}
 
 				<!-- outside the form so it can sit last; form= still submits the settings above -->
 				<div class="flex border-t border-line2 py-5 sm:justify-end">

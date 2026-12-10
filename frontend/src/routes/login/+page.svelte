@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { pb, authError, type AuthField } from '$lib/pocketbase.svelte';
+	import { pb, authError, getSignupOpen, type AuthField } from '$lib/pocketbase.svelte';
 	import AuthLayout from '$lib/AuthLayout.svelte';
 
 	let email = $state('');
@@ -10,6 +10,8 @@
 	let error = $state('');
 	let invalid = $state<AuthField>();
 	let busy = $state(false);
+	let signupOpen = $state(false);
+	getSignupOpen().then((open) => (signupOpen = open));
 	let emailInput: HTMLInputElement;
 	let passwordInput: HTMLInputElement;
 
@@ -103,7 +105,9 @@
 		</button>
 	</form>
 	{#snippet footer()}
-		No account yet?
-		<a href="/register" class="ml-1 font-medium text-fg underline underline-offset-4 hover:text-accent">Sign up</a>
+		{#if signupOpen}
+			No account yet?
+			<a href="/register" class="ml-1 font-medium text-fg underline underline-offset-4 hover:text-accent">Sign up</a>
+		{/if}
 	{/snippet}
 </AuthLayout>
