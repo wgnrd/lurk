@@ -31,7 +31,17 @@
 	let inputValue = $state('');
 	let followed = $state<ChannelStatus[]>([]);
 	let offlineSort = $state<'recent' | 'az'>('recent');
-	let groupByLabel = $state(false);
+	type GroupMode = 'none' | 'label' | 'game';
+	type Group = { key: string; name: string; color?: string; channels: ChannelStatus[] };
+	const LIVE_GROUP_KEY = 'streamwatch:liveGroup';
+	const OFFLINE_GROUP_KEY = 'streamwatch:offlineGroupByLabel';
+	const savedLive = localStorage.getItem(LIVE_GROUP_KEY);
+	let liveGroup = $state<GroupMode>(
+		savedLive === 'label' || savedLive === 'game' ? savedLive : 'none'
+	);
+	let offlineGroupByLabel = $state(localStorage.getItem(OFFLINE_GROUP_KEY) === '1');
+	$effect(() => localStorage.setItem(LIVE_GROUP_KEY, liveGroup));
+	$effect(() => localStorage.setItem(OFFLINE_GROUP_KEY, offlineGroupByLabel ? '1' : '0'));
 	let now = $state(Date.now());
 	// time of the last refresh where every request succeeded; null until then
 	let lastRefreshedAt = $state<number | null>(null);
@@ -46,20 +56,35 @@
 			offlineSort === 'az' ? (a, b) => a.channel.localeCompare(b.channel) : byLastLive
 		)
 	);
-	/** Split channels into one group per label (a channel appears under each of its labels), unlabeled last. */
-	function groupsOf(channels: ChannelStatus[]): [Label | null, ChannelStatus[]][] {
-		if (!groupByLabel) return [[null, channels]];
-		const groups = new Map<string, [Label, ChannelStatus[]]>();
-		const unlabeled: ChannelStatus[] = [];
+	/**
+	 * Split channels into groups. By label: a channel appears under each of its labels, groups A–Z.
+	 * By game: one group per game, most total viewers first. Channels without a label/game go last.
+	 * Mode 'none' returns one unnamed group.
+	 */
+	function groupsOf(channels: ChannelStatus[], mode: GroupMode): Group[] {
+		if (mode === 'none') return [{ key: '', name: '', channels }];
+		const groups = new Map<string, Group>();
+		const rest: ChannelStatus[] = [];
 		for (const c of channels) {
-			if (!c.labels.length) unlabeled.push(c);
-			for (const l of c.labels) {
-				if (!groups.has(l.id)) groups.set(l.id, [l, []]);
-				groups.get(l.id)![1].push(c);
+			const keys =
+				mode === 'label'
+					? c.labels.map((l) => ({ key: l.id, name: l.name, color: l.color }))
+					: c.game
+						? [{ key: c.game, name: c.game }]
+						: [];
+			if (!keys.length) rest.push(c);
+			for (const k of keys) {
+				if (!groups.has(k.key)) groups.set(k.key, { ...k, channels: [] });
+				groups.get(k.key)!.channels.push(c);
 			}
 		}
-		const sorted = [...groups.values()].sort((a, b) => a[0].name.localeCompare(b[0].name));
-		return unlabeled.length ? [...sorted, [null, unlabeled]] : sorted;
+		const viewers = (g: Group) => g.channels.reduce((sum, c) => sum + (c.viewers ?? 0), 0);
+		const sorted = [...groups.values()].sort(
+			(a, b) => (mode === 'game' ? viewers(b) - viewers(a) : 0) || a.name.localeCompare(b.name)
+		);
+		if (rest.length)
+			sorted.push({ key: '', name: mode === 'label' ? 'Unlabeled' : 'No category', channels: rest });
+		return sorted;
 	}
 	let refreshedSecondsAgo = $derived(
 		lastRefreshedAt === null ? 0 : Math.max(0, Math.floor((now - lastRefreshedAt) / 1000))
@@ -154,23 +179,23 @@
 	</div>
 {/snippet}
 
-{#snippet groupHeading(label: Label | null, tag: 'h2' | 'h3')}
-	{#if groupByLabel}
+{#snippet groupHeading(group: Group, tag: 'h2' | 'h3')}
+	{#if group.name}
 		<svelte:element this={tag} class="mb-3 mt-6 flex items-center gap-2 text-base font-bold">
-			{#if label}
-				<span class="h-2.5 w-2.5 rounded-full" style:background={label.color}></span>{label.name}
-			{:else}
-				<span class="text-fg2">Unlabeled</span>
+			{#if group.color}
+				<span class="h-2.5 w-2.5 shrink-0 rounded-full" style:background={group.color}></span>
 			{/if}
+			<span class="min-w-0 break-words" class:text-fg2={!group.key}>{group.name}</span>
+			<span class="font-normal text-fg2">&middot; {group.channels.length}</span>
 		</svelte:element>
 	{/if}
 {/snippet}
 
-{#snippet sortButton(value: 'recent' | 'az', text: string)}
+{#snippet toggleButton(pressed: boolean, onclick: () => void, text: string)}
 	<button
-		aria-pressed={offlineSort === value}
-		onclick={() => (offlineSort = value)}
-		class="min-h-11 border-b-2 sm:min-h-0 sm:py-1 {offlineSort === value
+		aria-pressed={pressed}
+		{onclick}
+		class="min-h-11 border-b-2 sm:min-h-0 sm:py-1 {pressed
 			? 'border-accent font-semibold text-fg'
 			: 'border-transparent text-fg2 hover:text-fg'}">{text}</button
 	>
@@ -207,13 +232,17 @@
 						</div>
 					</div>
 				</div>
-				{#if loaded && followed.length}
-					<label
-						class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-fg2 hover:text-fg sm:min-h-0"
+				{#if liveFollowed.length}
+					<div
+						role="group"
+						aria-label="Group live channels"
+						class="flex items-center gap-4 text-sm font-medium"
 					>
-						<input type="checkbox" bind:checked={groupByLabel} class="accent-accent" />
-						Group by label
-					</label>
+						<span class="text-fg2" aria-hidden="true">Group by</span>
+						{@render toggleButton(liveGroup === 'none', () => (liveGroup = 'none'), 'None')}
+						{@render toggleButton(liveGroup === 'label', () => (liveGroup = 'label'), 'Label')}
+						{@render toggleButton(liveGroup === 'game', () => (liveGroup = 'game'), 'Game')}
+					</div>
 				{/if}
 			</div>
 
@@ -238,10 +267,10 @@
 			{/if}
 
 			{#if liveFollowed.length}
-				{#each groupsOf(liveFollowed) as [label, channels] (label?.id ?? '')}
-					{@render groupHeading(label, 'h2')}
+				{#each groupsOf(liveFollowed, liveGroup) as group (group.key)}
+					{@render groupHeading(group, 'h2')}
 					<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
-						{#each channels as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
+						{#each group.channels as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
 							<a
 								href="/{channel}"
 								class="group flex flex-col overflow-hidden rounded border border-line2 bg-panel"
@@ -301,15 +330,23 @@
 								{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
 							</p>
 						</div>
-						<div role="group" aria-label="Sort offline channels" class="flex gap-4 text-sm font-medium">
-							{@render sortButton('recent', 'Recently on')}
-							{@render sortButton('az', 'A–Z')}
+						<div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
+							<label
+								class="flex min-h-11 cursor-pointer items-center gap-2 text-fg2 hover:text-fg sm:min-h-0"
+							>
+								<input type="checkbox" bind:checked={offlineGroupByLabel} class="accent-accent" />
+								Group by label
+							</label>
+							<div role="group" aria-label="Sort offline channels" class="flex gap-4">
+								{@render toggleButton(offlineSort === 'recent', () => (offlineSort = 'recent'), 'Recently on')}
+								{@render toggleButton(offlineSort === 'az', () => (offlineSort = 'az'), 'A–Z')}
+							</div>
 						</div>
 					</div>
-					{#each groupsOf(sortedOfflineFollowed) as [label, channels] (label?.id ?? '')}
-						{@render groupHeading(label, 'h3')}
+					{#each groupsOf(sortedOfflineFollowed, offlineGroupByLabel ? 'label' : 'none') as group (group.key)}
+						{@render groupHeading(group, 'h3')}
 						<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-							{#each channels as { channel, labels, thumbnail_url }}
+							{#each group.channels as { channel, labels, thumbnail_url }}
 								<a
 									href="/{channel}"
 									class="flex min-w-0 items-center gap-3 border-b border-line2 py-3 pr-4 hover:text-accent"
