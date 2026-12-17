@@ -3,24 +3,30 @@
 A self-hosted, privacy-focused Twitch frontend. Watch any live stream with chat
 and stream info — no Twitch account, no API keys, no tracking, no ads.
 
+Optional local accounts add follows, labels, multiview, per-user settings and
+live notifications for followed channels.
+
+> streamwatch is an independent project and is not affiliated with, endorsed
+> by or sponsored by Twitch Interactive, Inc.
+
 ## Self-hosting
 
 Requires Docker.
 
 ```bash
 docker compose up -d
-# → open http://localhost:8080
+# → open http://localhost:8081
 ```
 
-(`docker-compose.yml` maps host port 8080 by default — change the left side
-of the `ports:` mapping if that port is already taken on your machine.)
+(`docker-compose.yml` maps host port 8081 to the app, and 8090 to PocketBase,
+which stores the optional accounts — change the left side of a `ports:`
+mapping if that port is already taken on your machine. If you serve
+PocketBase from another address, set `VITE_PB_URL` when building.)
 
-That's it — zero configuration. There is nothing to sign up for or set up:
-streamwatch talks to Twitch's public, unauthenticated web APIs directly.
+That's it — zero configuration. Watching needs no account and nothing to set
+up: streamwatch talks to Twitch's public, unauthenticated web APIs directly.
 
 ### Accounts and sign-up
-
-Watching needs no account. Accounts add follows, labels and settings.
 
 - The **first account** created on a new instance becomes its **admin**.
   Upgrading an existing instance makes the oldest account the admin.
@@ -77,13 +83,17 @@ npm run dev
 
 The frontend dev server hot-reloads UI changes; the backend's `--reload`
 flag does the same for Python changes. You don't need Docker for this loop —
-only `streamlink` and `ffmpeg` on your `PATH`.
+only `streamlink` and `ffmpeg` on your `PATH`. To work on accounts, also run
+PocketBase with `docker compose up -d pocketbase`.
 
-## Known limitations (v1)
+## Known limitations
 
-- Read-only chat — no sending messages, no login.
-- Live only — no VOD playback.
+- Read-only chat — no sending messages, no Twitch login.
+- Live only — no VOD playback or clip browsing.
 - One backend subprocess per stream viewer (no multiplexing) — fine for
   personal/small-scale self-hosting, not for serving many concurrent viewers
   of the same channel.
-- No clip browsing, following, or multi-stream layouts.
+
+## License
+
+[GPL-3.0](LICENSE)
