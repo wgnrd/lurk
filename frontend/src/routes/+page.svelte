@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { pb, auth, getSignupOpen } from '$lib/pocketbase.svelte';
+	import { auth, getSignupOpen } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { formatViewers, formatUptime, channelFrom, newlyLive, byLastLive } from '$lib/format';
 	import { fetchMeta, metaAfter, type Meta } from '$lib/meta';
-
-	type Label = { id: string; name: string; color: string };
+	import { listFollows, type Label } from '$lib/follows';
 	type ChannelStatus = Meta & { channel: string; labels: Label[] };
 
 	let inputValue = $state('');
@@ -101,11 +100,9 @@
 		if (!auth.user || refreshing) return;
 		refreshing = true;
 		try {
-			const follows = await pb
-				.collection('follows')
-				.getFullList({ filter: `user="${auth.user.id}"`, expand: 'labels' });
+			const follows = await listFollows();
 			const { statuses: next, failed } = await withMeta(
-				follows.map((f) => ({ channel: f.channel, labels: f.expand?.labels ?? [] }))
+				follows.map(({ channel, labels }) => ({ channel, labels }))
 			);
 			if (
 				auth.user?.live_notifications &&

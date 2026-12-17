@@ -2,8 +2,10 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { addWatched } from '$lib/watched';
-	import { pb, auth } from '$lib/pocketbase.svelte';
-	import { formatViewers, formatUptime, formatAgo, nextColor, requestNotificationPermission } from '$lib/format';
+	import { auth } from '$lib/pocketbase.svelte';
+	import { formatViewers, formatUptime, formatAgo, requestNotificationPermission } from '$lib/format';
+	import * as follows from '$lib/follows';
+	import type { Label } from '$lib/follows';
 	import Header from '$lib/Header.svelte';
 	import Chat from '$lib/Chat.svelte';
 	import Player from '$lib/Player.svelte';
@@ -27,7 +29,6 @@
 	let followBusy = $state(false);
 	let followError = $state('');
 	let followLabels = $state<string[]>([]);
-	type Label = { id: string; name: string; color: string };
 	let allLabels = $state<Label[]>([]);
 	let labelsUp = $state(false);
 	let labelQuery = $state('');
@@ -65,17 +66,15 @@
 			return;
 		}
 		try {
-			const record = await pb
-				.collection('follows')
-				.getFirstListItem(`user="${auth.user.id}" && channel="${c}"`);
+			const found = await follows.findFollow(c);
 			if (c !== channel) return;
-			followId = record.id;
-			followLabels = record.labels ?? [];
+			followId = found?.id ?? null;
+			if (found) followLabels = found.labels;
 		} catch {
 			if (c === channel) followId = null;
 		}
 		try {
-			allLabels = await pb.collection('labels').getFullList<Label>({ sort: 'name' });
+			allLabels = await follows.listLabels();
 		} catch {
 			// the menu just shows no labels; creating one still works
 		}
@@ -89,7 +88,7 @@
 			? followLabels.filter((l) => l !== id)
 			: [...followLabels, id];
 		try {
-			await pb.collection('follows').update(followId, { labels: followLabels });
+			await follows.setFollowLabels(followId, followLabels);
 		} catch {
 			followLabels = before;
 			followError = "Couldn't save labels. Try again.";
@@ -102,14 +101,11 @@
 		followError = '';
 		let label: Label;
 		try {
-			label = await pb
-				.collection('labels')
-				.create<Label>({ user: auth.user.id, name, color: nextColor(allLabels) });
+			({ label, labels: allLabels } = await follows.createLabel(name, allLabels));
 		} catch {
 			followError = `Couldn't create “${name}”. Try again.`;
 			return;
 		}
-		allLabels = [...allLabels, label].sort((a, b) => a.name.localeCompare(b.name));
 		labelQuery = '';
 		await toggleLabel(label.id);
 	}
@@ -129,12 +125,11 @@
 		const unfollowing = !!followId;
 		try {
 			if (followId) {
-				await pb.collection('follows').delete(followId);
+				await follows.unfollow(followId);
 				followId = null;
 				followLabels = [];
 			} else {
-				const record = await pb.collection('follows').create({ user: auth.user.id, channel });
-				followId = record.id;
+				followId = await follows.follow(channel);
 				if (auth.user.live_notifications) requestNotificationPermission();
 			}
 		} catch {
