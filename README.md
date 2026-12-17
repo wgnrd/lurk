@@ -114,6 +114,19 @@ flag does the same for Python changes. You don't need Docker for this loop —
 only `streamlink` and `ffmpeg` on your `PATH`. To work on accounts, also run
 PocketBase with `docker compose up -d pocketbase`.
 
+### Tests
+
+```bash
+pip install -r backend/requirements-dev.txt
+python -m pytest backend          # Twitch is mocked; streamlink and ffmpeg are faked
+
+cd frontend
+npm test                          # starts a throwaway PocketBase with the repo's migrations
+```
+
+The first `npm test` downloads the pinned PocketBase into
+`frontend/node_modules/.cache`. CI runs both suites on every pull request.
+
 ## Known limitations
 
 - Read-only chat — no sending messages, no Twitch login.
