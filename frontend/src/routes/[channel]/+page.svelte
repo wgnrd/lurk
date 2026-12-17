@@ -7,21 +7,7 @@
 	import Header from '$lib/Header.svelte';
 	import Chat from '$lib/Chat.svelte';
 	import Player from '$lib/Player.svelte';
-
-	interface Meta {
-		is_live: boolean;
-		title: string | null;
-		game: string | null;
-		viewers: number | null;
-		avatar_url: string | null;
-		started_at: string | null;
-		channel_not_found: boolean;
-		display_name: string | null;
-		description: string | null;
-		offline_image_url: string | null;
-		followers: number | null;
-		last_broadcast: { title: string | null; game: string | null; started_at: string } | null;
-	}
+	import { fetchMeta, type Meta } from '$lib/meta';
 
 	let channel = $derived((page.params.channel ?? '').toLowerCase());
 
@@ -67,13 +53,9 @@
 
 	async function refreshMeta() {
 		const c = channel;
-		try {
-			const res = await fetch(`/meta/${c}`);
-			// a slow answer for the previous channel must not land on this one
-			if (res.ok && c === channel) meta = await res.json();
-		} catch {
-			// keep the last known meta; the next poll tries again
-		}
+		const result = await fetchMeta(c);
+		// a slow answer for the previous channel must not land on this one; on failure keep the last known meta
+		if (result.kind === 'ok' && c === channel) meta = result.meta;
 	}
 
 	async function loadFollowState() {

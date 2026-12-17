@@ -5,6 +5,7 @@
 	import Header from '$lib/Header.svelte';
 	import Player from '$lib/Player.svelte';
 	import { channelFrom } from '$lib/format';
+	import { fetchMeta } from '$lib/meta';
 
 	// every tile is its own streamlink + ffmpeg process on the viewer's box
 	const MAX = 9;
@@ -61,14 +62,12 @@
 	let status = $state<Record<string, 'live' | 'offline' | 'missing' | 'unknown'>>({});
 
 	async function check(channel: string) {
-		try {
-			const res = await fetch(`/meta/${channel}`);
-			if (res.ok) {
-				const meta = await res.json();
-				status[channel] = meta.channel_not_found ? 'missing' : meta.is_live ? 'live' : 'offline';
-				return;
-			}
-		} catch {}
+		const result = await fetchMeta(channel);
+		if (result.kind === 'ok') {
+			const { meta } = result;
+			status[channel] = meta.channel_not_found ? 'missing' : meta.is_live ? 'live' : 'offline';
+			return;
+		}
 		status[channel] ??= 'unknown';
 	}
 

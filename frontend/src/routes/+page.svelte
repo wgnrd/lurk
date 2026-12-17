@@ -4,29 +4,10 @@
 	import { pb, auth, getSignupOpen } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { formatViewers, formatUptime, channelFrom, newlyLive, byLastLive } from '$lib/format';
+	import { fetchMeta, metaAfter, type Meta } from '$lib/meta';
 
 	type Label = { id: string; name: string; color: string };
-	type ChannelStatus = {
-		channel: string;
-		labels: Label[];
-		is_live: boolean;
-		thumbnail_url: string | null;
-		title: string | null;
-		game: string | null;
-		viewers: number | null;
-		started_at: string | null;
-		last_broadcast: { started_at: string } | null;
-	};
-
-	const EMPTY_STATUS = {
-		is_live: false,
-		thumbnail_url: null,
-		title: null,
-		game: null,
-		viewers: null,
-		started_at: null,
-		last_broadcast: null
-	};
+	type ChannelStatus = Meta & { channel: string; labels: Label[] };
 
 	let inputValue = $state('');
 	let followed = $state<ChannelStatus[]>([]);
@@ -107,14 +88,9 @@
 		let failed = false;
 		const statuses = await Promise.all(
 			follows.map(async (f): Promise<ChannelStatus> => {
-				try {
-					const res = await fetch(`/meta/${f.channel}`);
-					if (res.ok) return { ...EMPTY_STATUS, ...(await res.json()), ...f };
-					if (res.status < 500) return { ...EMPTY_STATUS, ...f };
-				} catch {}
-				failed = true;
-				// keep the last known status so a blip doesn't flip a live channel offline (and re-notify later)
-				return { ...EMPTY_STATUS, ...before.get(f.channel), ...f };
+				const result = await fetchMeta(f.channel);
+				if (result.kind === 'transient') failed = true;
+				return { ...metaAfter(result, before.get(f.channel)), ...f };
 			})
 		);
 		return { statuses, failed };
