@@ -3,6 +3,8 @@
 	import { pb, auth } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { suggestedColors, nextColor, requestNotificationPermission } from '$lib/format';
+	import * as follows from '$lib/follows';
+	import type { Label } from '$lib/follows';
 
 	// Actual per-channel quality names vary (e.g. "480p30" vs "480p60"); if a
 	// channel doesn't have the picked one, the player falls back to "best".
@@ -48,7 +50,6 @@
 		};
 	});
 
-	type Label = { id: string; name: string; color: string };
 	let labels = $state<Label[]>([]);
 	let labelsState = $state<'loading' | 'ready' | 'failed'>('loading');
 	let labelError = $state('');
@@ -66,11 +67,7 @@
 		labelBusy = true;
 		labelError = '';
 		try {
-			const label = await pb
-				.collection('labels')
-				.create<Label>({ user: auth.user.id, name, color: nextColor(labels) });
-			labels.push(label);
-			labels.sort((a, b) => a.name.localeCompare(b.name));
+			({ labels } = await follows.createLabel(name, labels));
 			newName = '';
 		} catch {
 			labelError = `Couldn't add “${name}”. Try again.`;
@@ -85,7 +82,7 @@
 		label.color = color;
 		labelError = '';
 		try {
-			await pb.collection('labels').update(label.id, { color });
+			await follows.updateLabel(label.id, { color });
 		} catch {
 			label.color = prev;
 			labelError = `Couldn't save “${label.name}”. Try again.`;
@@ -95,7 +92,7 @@
 	async function loadLabels() {
 		labelsState = 'loading';
 		try {
-			labels = await pb.collection('labels').getFullList<Label>({ sort: 'name' });
+			labels = await follows.listLabels();
 			labelsState = 'ready';
 		} catch {
 			labelsState = 'failed';
@@ -119,7 +116,7 @@
 			return;
 		}
 		try {
-			await pb.collection('labels').update(label.id, { [field]: value });
+			await follows.updateLabel(label.id, { [field]: value });
 			label[field] = value;
 		} catch {
 			input.value = label[field];
@@ -145,7 +142,7 @@
 		labelBusy = true;
 		labelError = '';
 		try {
-			await pb.collection('labels').delete(label.id);
+			await follows.deleteLabel(label.id);
 			labels = labels.filter((l) => l.id !== label.id);
 			confirmingDelete = null;
 			// the deleted row held focus; Add is the next stable control (re-enable it first, disabled can't take focus)
