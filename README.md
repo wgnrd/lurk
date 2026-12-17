@@ -9,6 +9,18 @@ live notifications for followed channels.
 > streamwatch is an independent project and is not affiliated with, endorsed
 > by or sponsored by Twitch Interactive, Inc.
 
+![A channel playing with chat beside it](docs/screenshots/channel.png)
+
+| Followed channels, grouped by label | Multiview |
+|---|---|
+| ![Live followed channels grouped by label](docs/screenshots/overview.png) | ![Four streams playing at once](docs/screenshots/multiview.png) |
+
+| Start page | Settings | Mobile |
+|---|---|---|
+| ![Start page with the channel input](docs/screenshots/landing.png) | ![Per-user settings and the admin section](docs/screenshots/settings.png) | ![Channel view on a phone](docs/screenshots/mobile.png) |
+
+<sub>Screenshots from a demo instance watching public 24/7 channels. The chat messages are sample data, not real users.</sub>
+
 ## Self-hosting
 
 Requires Docker.
