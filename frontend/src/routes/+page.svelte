@@ -3,16 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { auth, getSignupOpen } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
-	import { formatViewers, formatUptime, channelFrom, newlyLive, byLastLive } from '$lib/format';
-	import { fetchMeta, metaAfter, type Meta } from '$lib/meta';
-	import { listFollows, type Label } from '$lib/follows';
-	type ChannelStatus = Meta & { channel: string; labels: Label[] };
+	import { formatViewers, formatUptime, channelFrom, byLastLive } from '$lib/format';
+	import type { Label } from '$lib/follows';
+	import { FollowedOverview, groupsOf, type Group, type GroupMode } from '$lib/overview.svelte';
 
 	let inputValue = $state('');
-	let followed = $state<ChannelStatus[]>([]);
+	const overview = new FollowedOverview();
 	let offlineSort = $state<'recent' | 'az'>('recent');
-	type GroupMode = 'none' | 'label' | 'game';
-	type Group = { key: string; name: string; color?: string; channels: ChannelStatus[] };
 	const LIVE_GROUP_KEY = 'streamwatch:liveGroup';
 	const OFFLINE_GROUP_KEY = 'streamwatch:offlineGroupByLabel';
 	const savedLive = localStorage.getItem(LIVE_GROUP_KEY);
@@ -23,51 +20,16 @@
 	$effect(() => localStorage.setItem(LIVE_GROUP_KEY, liveGroup));
 	$effect(() => localStorage.setItem(OFFLINE_GROUP_KEY, offlineGroupByLabel ? '1' : '0'));
 	let now = $state(Date.now());
-	// time of the last refresh where every request succeeded; null until then
-	let lastRefreshedAt = $state<number | null>(null);
-	let loaded = $state(false);
-	let refreshFailed = $state(false);
-	let refreshing = false;
 
-	let liveFollowed = $derived(followed.filter((c) => c.is_live));
-	let offlineFollowed = $derived(followed.filter((c) => !c.is_live));
 	let sortedOfflineFollowed = $derived(
-		[...offlineFollowed].sort(
+		[...overview.offline].sort(
 			offlineSort === 'az' ? (a, b) => a.channel.localeCompare(b.channel) : byLastLive
 		)
 	);
-	/**
-	 * Split channels into groups. By label: a channel appears under each of its labels, groups A–Z.
-	 * By game: one group per game, most total viewers first. Channels without a label/game go last.
-	 * Mode 'none' returns one unnamed group.
-	 */
-	function groupsOf(channels: ChannelStatus[], mode: GroupMode): Group[] {
-		if (mode === 'none') return [{ key: '', name: '', channels }];
-		const groups = new Map<string, Group>();
-		const rest: ChannelStatus[] = [];
-		for (const c of channels) {
-			const keys =
-				mode === 'label'
-					? c.labels.map((l) => ({ key: l.id, name: l.name, color: l.color }))
-					: c.game
-						? [{ key: c.game, name: c.game }]
-						: [];
-			if (!keys.length) rest.push(c);
-			for (const k of keys) {
-				if (!groups.has(k.key)) groups.set(k.key, { ...k, channels: [] });
-				groups.get(k.key)!.channels.push(c);
-			}
-		}
-		const viewers = (g: Group) => g.channels.reduce((sum, c) => sum + (c.viewers ?? 0), 0);
-		const sorted = [...groups.values()].sort(
-			(a, b) => (mode === 'game' ? viewers(b) - viewers(a) : 0) || a.name.localeCompare(b.name)
-		);
-		if (rest.length)
-			sorted.push({ key: '', name: mode === 'label' ? 'Unlabeled' : 'No category', channels: rest });
-		return sorted;
-	}
 	let refreshedSecondsAgo = $derived(
-		lastRefreshedAt === null ? 0 : Math.max(0, Math.floor((now - lastRefreshedAt) / 1000))
+		overview.lastRefreshedAt === null
+			? 0
+			: Math.max(0, Math.floor((now - overview.lastRefreshedAt) / 1000))
 	);
 
 	let inputInvalid = $state(false);
@@ -79,53 +41,21 @@
 		if (channel) goto(`/${channel}`);
 	}
 
-	/** Fetches metadata per channel; `failed` is true if any request errored (network or 5xx). */
-	async function withMeta(
-		follows: { channel: string; labels: Label[] }[]
-	): Promise<{ statuses: ChannelStatus[]; failed: boolean }> {
-		const before = new Map(followed.map((c) => [c.channel, c]));
-		let failed = false;
-		const statuses = await Promise.all(
-			follows.map(async (f): Promise<ChannelStatus> => {
-				const result = await fetchMeta(f.channel);
-				if (result.kind === 'transient') failed = true;
-				return { ...metaAfter(result, before.get(f.channel)), ...f };
-			})
-		);
-		return { statuses, failed };
-	}
-
 	async function refreshFollowed() {
-		// the retry button and the poll must not overlap: both would diff against the same list and notify twice
-		if (!auth.user || refreshing) return;
-		refreshing = true;
-		try {
-			const follows = await listFollows();
-			const { statuses: next, failed } = await withMeta(
-				follows.map(({ channel, labels }) => ({ channel, labels }))
-			);
-			if (
-				auth.user?.live_notifications &&
-				typeof Notification !== 'undefined' &&
-				Notification.permission === 'granted'
-			) {
-				for (const c of newlyLive(followed, next)) {
-					const n = new Notification(`${c.channel} is live`, {
-						body: [c.title, c.game].filter(Boolean).join(' · '),
-						icon: c.thumbnail_url ?? undefined
-					});
-					n.onclick = () => (window.focus(), goto(`/${c.channel}`));
-				}
+		if (!auth.user) return;
+		const wentLive = await overview.refresh();
+		if (
+			auth.user?.live_notifications &&
+			typeof Notification !== 'undefined' &&
+			Notification.permission === 'granted'
+		) {
+			for (const c of wentLive) {
+				const n = new Notification(`${c.channel} is live`, {
+					body: [c.title, c.game].filter(Boolean).join(' · '),
+					icon: c.thumbnail_url ?? undefined
+				});
+				n.onclick = () => (window.focus(), goto(`/${c.channel}`));
 			}
-			followed = next;
-			loaded = true;
-			refreshFailed = failed;
-			if (!failed) lastRefreshedAt = Date.now();
-		} catch {
-			// PocketBase unreachable: keep showing the last good list and say so
-			refreshFailed = true;
-		} finally {
-			refreshing = false;
 		}
 	}
 
@@ -187,29 +117,29 @@
 				<div class="min-w-0">
 					<h1 class="text-2xl font-bold">Live now</h1>
 					<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg2">
-						{#if loaded && followed.length}
+						{#if overview.loaded && overview.channels.length}
 							<p>
-								{liveFollowed.length} of {followed.length} followed channel{followed.length === 1
+								{overview.live.length} of {overview.channels.length} followed channel{overview.channels.length === 1
 									? ''
-									: 's'}{#if lastRefreshedAt !== null}{' '}&middot; refreshed {refreshedSecondsAgo}s ago{/if}
+									: 's'}{#if overview.lastRefreshedAt !== null}{' '}&middot; refreshed {refreshedSecondsAgo}s ago{/if}
 							</p>
 						{/if}
 						<div role="status">
-							{#if refreshFailed}
+							{#if overview.failed}
 								<button
 									onclick={refreshFollowed}
 									class="flex min-h-11 items-center gap-1.5 rounded bg-field px-2 py-0.5 hover:bg-skel2 sm:min-h-0"
 								>
 									<span class="h-1.5 w-1.5 rounded-full bg-danger"></span>
-									{loaded ? "Couldn't refresh — try again" : "Couldn't load your channels — try again"}
+									{overview.loaded ? "Couldn't refresh — try again" : "Couldn't load your channels — try again"}
 								</button>
-							{:else if !loaded}
+							{:else if !overview.loaded}
 								<p>Loading followed channels…</p>
 							{/if}
 						</div>
 					</div>
 				</div>
-				{#if liveFollowed.length}
+				{#if overview.live.length}
 					<div
 						role="group"
 						aria-label="Group live channels"
@@ -223,7 +153,7 @@
 				{/if}
 			</div>
 
-			{#if !loaded && !refreshFailed}
+			{#if !overview.loaded && !overview.failed}
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5" aria-hidden="true">
 					{#each { length: 4 } as _}
 						<div class="overflow-hidden rounded border border-line2 bg-panel">
@@ -235,16 +165,16 @@
 						</div>
 					{/each}
 				</div>
-			{:else if loaded && !followed.length}
+			{:else if overview.loaded && !overview.channels.length}
 				<p class="text-sm text-fg2">
 					You don't follow any channels yet. Search for a channel and press Follow on its page.
 				</p>
-			{:else if loaded && !liveFollowed.length}
+			{:else if overview.loaded && !overview.live.length}
 				<p class="text-sm text-fg2">None of your followed channels are live right now.</p>
 			{/if}
 
-			{#if liveFollowed.length}
-				{#each groupsOf(liveFollowed, liveGroup) as group (group.key)}
+			{#if overview.live.length}
+				{#each groupsOf(overview.live, liveGroup) as group (group.key)}
 					{@render groupHeading(group, 'h2')}
 					<div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
 						{#each group.channels as { channel, labels, thumbnail_url, title, game, viewers, started_at }}
@@ -298,13 +228,13 @@
 				{/each}
 			{/if}
 
-			{#if offlineFollowed.length}
+			{#if overview.offline.length}
 				<div class="mt-10 border-t border-line2 pt-6">
 					<div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
 						<div>
 							<h2 class="text-xl font-bold">Offline</h2>
 							<p class="mt-1 text-sm text-fg2">
-								{offlineFollowed.length} followed channel{offlineFollowed.length === 1 ? '' : 's'}
+								{overview.offline.length} followed channel{overview.offline.length === 1 ? '' : 's'}
 							</p>
 						</div>
 						<div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
