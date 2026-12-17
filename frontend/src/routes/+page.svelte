@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { pb, auth } from '$lib/pocketbase.svelte';
+	import { pb, auth, getSignupOpen } from '$lib/pocketbase.svelte';
 	import Header from '$lib/Header.svelte';
 	import { formatViewers, formatUptime, channelFrom, newlyLive, byLastLive } from '$lib/format';
 
@@ -91,6 +91,7 @@
 	);
 
 	let inputInvalid = $state(false);
+	let signupOpen = $state(false);
 
 	function watch() {
 		const channel = channelFrom(inputValue);
@@ -157,7 +158,10 @@
 
 	onMount(() => {
 		// the landing page needs no clock or polling; logging in navigates back here and remounts
-		if (!auth.isValid || !auth.user) return;
+		if (!auth.isValid || !auth.user) {
+			getSignupOpen().then((open) => (signupOpen = open));
+			return;
+		}
 		refreshFollowed();
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		// ponytail: polling instead of a websocket/live-update push; fine at this scale
@@ -386,11 +390,13 @@
 				<a href="/login" class="rounded px-3 py-2.5 text-sm font-medium text-fg2 hover:text-fg"
 					>Log in</a
 				>
-				<a
-					href="/register"
-					class="rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
-					>Sign up</a
-				>
+				{#if signupOpen}
+					<a
+						href="/register"
+						class="rounded border border-line2 px-3 py-2.5 text-sm font-medium text-fg2 hover:bg-field"
+						>Sign up</a
+					>
+				{/if}
 			</div>
 		</header>
 
