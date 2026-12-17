@@ -44,6 +44,34 @@ docker compose down
 
 ## How it works
 
+```mermaid
+flowchart LR
+    subgraph browser["Browser"]
+        ui["SvelteKit app"]
+    end
+
+    subgraph host["Your Docker host"]
+        api["FastAPI backend<br/>serves the app,<br/>/stream, /qualities, /meta"]
+        sl["streamlink → ffmpeg<br/>remux to fragmented MP4"]
+        pb[("PocketBase<br/>optional accounts")]
+    end
+
+    subgraph twitch["Twitch (public endpoints)"]
+        hls["Video (HLS)"]
+        gql["GQL API"]
+        irc["Chat IRC"]
+    end
+
+    emotes["7TV · BTTV · FFZ<br/>opt-in emotes"]
+
+    ui -- "video and stream info" --> api
+    api --> sl --> hls
+    api -- "cached 30 s" --> gql
+    ui -- "anonymous WebSocket" --> irc
+    ui -- "follows, labels, settings" --> pb
+    ui -. "only if enabled" .-> emotes
+```
+
 - **Video**: the backend runs [streamlink](https://streamlink.github.io/) piped
   through `ffmpeg` (stream copy, no re-encode) at `/stream/{channel}`.
   streamlink alone outputs raw concatenated TS segments, which have small
