@@ -48,8 +48,7 @@ volume and are kept.
 
 (`docker-compose.yml` maps host port 8081 to the app, and 8090 to PocketBase,
 which stores the optional accounts — change the left side of a `ports:`
-mapping if that port is already taken on your machine. If you serve
-PocketBase from another address, set `VITE_PB_URL` when building.)
+mapping if that port is already taken on your machine.)
 
 That's it — zero configuration. Watching needs no account and nothing to set
 up: streamwatch talks to Twitch's public, unauthenticated web APIs directly.
