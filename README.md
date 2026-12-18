@@ -23,12 +23,28 @@ live notifications for followed channels.
 
 ## Self-hosting
 
-Requires Docker.
+Requires Docker with the Compose plugin. Get the latest release, either by
+downloading the source archive from
+[Releases](https://github.com/wgnrd/Streamwatch/releases) and unpacking it, or
+with git:
 
 ```bash
-docker compose up -d
+git clone --branch v0.1.0 https://github.com/wgnrd/Streamwatch.git
+cd Streamwatch
+docker compose up -d --build
 # → open http://localhost:8081
 ```
+
+**On a server**, the browser talks to PocketBase directly, so tell the build
+where it is. Otherwise accounts won't work, though watching will:
+
+```bash
+VITE_PB_URL=http://your-server:8090 docker compose up -d --build
+```
+
+To update, fetch the new release (`git fetch --tags && git checkout <tag>`)
+and run `docker compose up -d --build` again. Accounts live in the `pb_data`
+volume and are kept.
 
 (`docker-compose.yml` maps host port 8081 to the app, and 8090 to PocketBase,
 which stores the optional accounts — change the left side of a `ports:`
