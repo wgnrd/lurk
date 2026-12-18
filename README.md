@@ -1,4 +1,4 @@
-# streamwatch
+# lurk
 
 A self-hosted, privacy-focused Twitch frontend. Watch any live stream with chat
 and stream info — no Twitch account, no API keys, no tracking.
@@ -6,7 +6,7 @@ and stream info — no Twitch account, no API keys, no tracking.
 Optional local accounts add follows, labels, multiview, per-user settings and
 live notifications for followed channels.
 
-> streamwatch is an independent project and is not affiliated with, endorsed
+> lurk is an independent project and is not affiliated with, endorsed
 > by or sponsored by Twitch Interactive, Inc.
 
 ![A channel playing with chat beside it](docs/screenshots/channel.png)
@@ -25,12 +25,12 @@ live notifications for followed channels.
 
 Requires Docker with the Compose plugin. Get the latest release, either by
 downloading the source archive from
-[Releases](https://github.com/wgnrd/Streamwatch/releases) and unpacking it, or
+[Releases](https://github.com/wgnrd/lurk/releases) and unpacking it, or
 with git:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/wgnrd/Streamwatch.git
-cd Streamwatch
+git clone --branch v0.1.0 https://github.com/wgnrd/lurk.git
+cd lurk
 docker compose up -d --build
 # → open http://localhost:8081
 ```
@@ -51,7 +51,7 @@ which stores the optional accounts — change the left side of a `ports:`
 mapping if that port is already taken on your machine.)
 
 That's it — zero configuration. Watching needs no account and nothing to set
-up: streamwatch talks to Twitch's public, unauthenticated web APIs directly.
+up: lurk talks to Twitch's public, unauthenticated web APIs directly.
 
 ### Accounts and sign-up
 

@@ -1,5 +1,5 @@
 services:
-  streamwatch:
+  lurk:
     build:
       context: .
       args:

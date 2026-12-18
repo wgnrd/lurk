@@ -18,8 +18,8 @@
 
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
-		document.title = 'Sign up · streamwatch';
-		return () => (document.title = 'streamwatch');
+		document.title = 'Sign up · lurk';
+		return () => (document.title = 'lurk');
 	});
 
 	async function register() {

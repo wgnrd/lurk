@@ -19,7 +19,7 @@
 
 <header class="flex items-center gap-4 bg-panel px-4 py-3 sm:gap-8 sm:px-8 sm:py-4">
 	<a href="/" class="text-xl font-black tracking-tight lowercase"
-		>streamwatch<span class="text-accent">.</span></a
+		>lurk<span class="text-accent">.</span></a
 	>
 	<nav class="hidden items-center gap-6 text-sm font-medium sm:flex">
 		<a

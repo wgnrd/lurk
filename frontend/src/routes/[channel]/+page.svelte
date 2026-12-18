@@ -19,8 +19,8 @@
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
 		const name = meta?.display_name ?? channel;
-		document.title = meta?.title ? `${name} – ${meta.title}` : `${name} · streamwatch`;
-		return () => (document.title = 'streamwatch');
+		document.title = meta?.title ? `${name} – ${meta.title}` : `${name} · lurk`;
+		return () => (document.title = 'lurk');
 	});
 	let quality = $state('best');
 	// "theater" = chat collapsed; starts from the user's saved default

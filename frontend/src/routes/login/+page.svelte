@@ -17,8 +17,8 @@
 
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
-		document.title = 'Sign in · streamwatch';
-		return () => (document.title = 'streamwatch');
+		document.title = 'Sign in · lurk';
+		return () => (document.title = 'lurk');
 	});
 
 	async function login() {

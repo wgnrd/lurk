@@ -1,5 +1,5 @@
 ---
-name: streamwatch
+name: lurk
 description: A self-hosted screening room for Twitch: the picture leads, the interface recedes.
 colors:
   page-dark: "#1e1e2e"
@@ -133,13 +133,13 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: streamwatch
+# Design System: lurk
 
 ## Overview
 
 **Creative North Star: "The Screening Room"**
 
-streamwatch is a private screening room. The video is the only bright, saturated thing in view; everything around it is soft, low-glare surface that recedes once the stream starts. Video always sits on pure black, framed by a hairline. The surrounding panels are calm Catppuccin tones (Mocha in the dark, Latte in the light) separated by tone rather than by rules, and the chrome speaks in muted text until it is needed.
+lurk is a private screening room. The video is the only bright, saturated thing in view; everything around it is soft, low-glare surface that recedes once the stream starts. Video always sits on pure black, framed by a hairline. The surrounding panels are calm Catppuccin tones (Mocha in the dark, Latte in the light) separated by tone rather than by rules, and the chrome speaks in muted text until it is needed.
 
 The channel view is the reference implementation of this system. The project is mid-redesign: home, settings and multiview still carry an earlier, louder vocabulary (2px dark rules, black-weight headings, hard-edged unrounded buttons, drop-shadowed forms). Treat those as drift to migrate toward the channel view, not as precedent. Sign-in and sign-up are migrated and share the Auth Panel (see Components).
 
@@ -194,7 +194,7 @@ A low-contrast Catppuccin shell (Mocha dark / Latte light) around a black video 
 **Character:** native and unbranded. The type is whatever the viewer's OS reads best, which suits a self-hosted tool that runs on someone else's box. Hierarchy comes from weight and tone, not from size jumps.
 
 ### Hierarchy
-- **Wordmark** (900, 1.25rem, -0.025em, lowercase): "streamwatch" followed by a lavender full stop.
+- **Wordmark** (900, 1.25rem, -0.025em, lowercase): "lurk" followed by a lavender full stop.
 - **Greeting** (900, scaled to its panel via `100cqi / 6`, clamped 2rem–6rem, 0.95, -0.04em, balanced): the Auth Panel greeting only, ending in a 45%-opacity full stop. It is the wordmark's device at poster size, which is why it shares weight 900.
 - **Headline** (700, 1.5rem, 1.33): the channel name on the offline card and page titles.
 - **Title** (700, 1rem, 1.5): the stream title in the info bar, truncated to one line.

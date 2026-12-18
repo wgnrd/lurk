@@ -1,7 +1,8 @@
 # StreamWatch — Self-Hosted Privacy-Focused Twitch Frontend
 ## Architecture & Implementation Spec
 
-> **Note:** This is the original spec, written before the app was built, and
+> **Note:** This is the original spec, written before the app was built (under
+> its working title StreamWatch), and
 > kept for history. It is out of date in places: video now plays as a
 > fragmented-MP4 stream (streamlink piped through ffmpeg) in a plain `<video>`
 > element, not with hls.js; there are optional local accounts via PocketBase,

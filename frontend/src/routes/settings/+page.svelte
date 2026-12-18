@@ -42,9 +42,9 @@
 
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
-		document.title = 'Settings · streamwatch';
+		document.title = 'Settings · lurk';
 		return () => {
-			document.title = 'streamwatch';
+			document.title = 'lurk';
 			// drop an unsaved theme preview; the layout only re-applies when the saved record changes
 			applyTheme(auth.user?.theme);
 		};

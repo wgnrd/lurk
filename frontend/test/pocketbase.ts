@@ -30,7 +30,7 @@ async function download() {
 
 export default async function setup() {
 	if (!existsSync(binary)) await download();
-	const data = mkdtempSync(join(tmpdir(), 'streamwatch-pb-'));
+	const data = mkdtempSync(join(tmpdir(), 'lurk-pb-'));
 	const pb = spawn(binary, [
 		'serve',
 		`--http=127.0.0.1:${PORT}`,

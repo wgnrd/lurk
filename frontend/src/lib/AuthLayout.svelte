@@ -25,7 +25,7 @@
 	class="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-page text-fg md:grid-cols-[5fr_6fr] md:grid-rows-none"
 >
 	<div class="panel flex flex-col justify-between gap-4 bg-accent px-6 py-8 text-page sm:px-10 md:gap-10 md:py-12">
-		<a href="/" class="self-start text-xl font-black tracking-tight lowercase">streamwatch.</a>
+		<a href="/" class="self-start text-xl font-black tracking-tight lowercase">lurk.</a>
 		<div>
 			<p class="mark">{greeting}<span class="dot">.</span></p>
 			<p class="mt-4 max-w-sm text-base font-medium md:mt-6 md:text-lg">{blurb}</p>

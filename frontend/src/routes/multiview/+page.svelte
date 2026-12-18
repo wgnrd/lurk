@@ -25,8 +25,8 @@
 
 	// set via effect (not <svelte:head>) so leaving the page restores the default title
 	$effect(() => {
-		document.title = 'Multi-view · streamwatch';
-		return () => (document.title = 'streamwatch');
+		document.title = 'Multi-view · lurk';
+		return () => (document.title = 'lurk');
 	});
 
 	function setChannels(next: string[]) {

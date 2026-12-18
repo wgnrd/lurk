@@ -287,7 +287,7 @@
 	<div class="flex min-h-screen flex-col bg-page text-fg">
 		<header class="flex items-center gap-4 bg-panel px-4 py-3 sm:px-8 sm:py-4">
 			<a href="/" class="text-xl font-black tracking-tight lowercase"
-				>streamwatch<span class="text-accent">.</span></a
+				>lurk<span class="text-accent">.</span></a
 			>
 			<div class="ml-auto flex items-center gap-2">
 				<a href="/login" class="rounded px-3 py-2.5 text-sm font-medium text-fg2 hover:text-fg"

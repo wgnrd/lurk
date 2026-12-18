@@ -7,7 +7,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.routes import meta, stream
 
-app = FastAPI(title="StreamWatch")
+app = FastAPI(title="lurk")
 
 app.add_middleware(
     CORSMiddleware,

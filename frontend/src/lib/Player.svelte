@@ -273,7 +273,7 @@
 		<div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-sm text-neutral-300">
 			<p class="text-base font-semibold text-neutral-100">Can't reach the stream</p>
 			<!-- a tile is too short for the explanation; keep the countdown -->
-			<p class="max-w-sm">{#if !tile}The channel may be offline, or your streamwatch backend may be down.{' '}{/if}Retrying in {retryIn}s.</p>
+			<p class="max-w-sm">{#if !tile}The channel may be offline, or your lurk backend may be down.{' '}{/if}Retrying in {retryIn}s.</p>
 			<button onclick={retryNow} class="min-h-11 rounded border border-neutral-600 px-4 py-2 text-neutral-100 hover:bg-neutral-800">Retry now</button>
 		</div>
 	{:else if loading}
