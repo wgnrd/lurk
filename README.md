@@ -54,6 +54,20 @@ To stop:
 docker compose down
 ```
 
+### Exposing it beyond your LAN
+
+The backend has no authentication and allows requests from any origin. Anyone
+who can reach port 8081 can open `/stream/{channel}`, and each request starts
+its own streamlink + ffmpeg process, so a public instance becomes an open
+stream relay that uses your CPU and bandwidth. The compose file also publishes
+PocketBase on 8090, including its dashboard at `/_/`.
+
+Keep it on your LAN or a VPN (e.g. Tailscale or WireGuard), or put it behind a
+reverse proxy that adds TLS and authentication (basic auth or an SSO proxy).
+Don't publish 8090 unless you need to: if only the proxy talks to PocketBase,
+bind it to localhost (`"127.0.0.1:8090:8090"`). The browser calls PocketBase
+directly, so if you proxy it, set `VITE_PB_URL` to the proxied URL.
+
 ## How it works
 
 ```mermaid

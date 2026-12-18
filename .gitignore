@@ -13,3 +13,5 @@ CLAUDE.md
 docs/agents/
 frontend/.gitignore
 frontend/.impeccable/
+.impeccable/
+PRODUCT.md

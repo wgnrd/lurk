@@ -1,5 +1,13 @@
 # StreamWatch — Self-Hosted Privacy-Focused Twitch Frontend
 ## Architecture & Implementation Spec
+
+> **Note:** This is the original spec, written before the app was built, and
+> kept for history. It is out of date in places: video now plays as a
+> fragmented-MP4 stream (streamlink piped through ffmpeg) in a plain `<video>`
+> element, not with hls.js; there are optional local accounts via PocketBase,
+> not "no accounts"; and docker-compose runs two services (the app and
+> PocketBase), not a single container. See [README.md](README.md) for how the
+> app works now.
  
 ---
  
