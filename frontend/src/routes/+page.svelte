@@ -286,7 +286,7 @@
 {:else}
 	<div class="flex min-h-screen flex-col bg-page text-fg">
 		<header class="flex items-center gap-4 bg-panel px-4 py-3 sm:px-8 sm:py-4">
-			<a href="/" class="text-xl font-black tracking-tight lowercase"
+			<a href="/" class="text-4xl leading-none font-black tracking-tighter lowercase sm:text-6xl"
 				>lurk<span class="text-accent">.</span></a
 			>
 			<div class="ml-auto flex items-center gap-2">
