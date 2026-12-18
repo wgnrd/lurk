@@ -1,7 +1,7 @@
 # streamwatch
 
 A self-hosted, privacy-focused Twitch frontend. Watch any live stream with chat
-and stream info — no Twitch account, no API keys, no tracking, no ads.
+and stream info — no Twitch account, no API keys, no tracking.
 
 Optional local accounts add follows, labels, multiview, per-user settings and
 live notifications for followed channels.

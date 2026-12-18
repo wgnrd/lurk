@@ -13,7 +13,7 @@
  
 ## Overview
  
-A self-hosted web app that lets you watch any Twitch stream with full chat and stream info, without any Twitch tracking, ads, or account requirement. Built to run as a single Docker container.
+A self-hosted web app that lets you watch any Twitch stream with full chat and stream info, without any Twitch tracking or account requirement. Built to run as a single Docker container.
  
 **Core principle:** Zero required configuration for self-hosters. No Twitch API keys, no OAuth, no accounts.
  

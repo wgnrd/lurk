@@ -328,7 +328,7 @@
 				</h1>
 				<div class="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between">
 					<div class="flex flex-col gap-1">
-						<p class="text-base text-fg sm:text-lg">No ads, no tracking, no account required to watch.</p>
+						<p class="text-base text-fg sm:text-lg">No tracking, no account required to watch.</p>
 						<p id="watch-hint" aria-live="polite" class="text-sm {inputInvalid ? 'text-danger' : 'text-fg2'}">
 							{#if inputInvalid}
 								That isn't a channel name or twitch.tv link. Channel names use only letters, numbers
